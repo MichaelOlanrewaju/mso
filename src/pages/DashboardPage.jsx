@@ -29,7 +29,8 @@ import PayrollApprovalCard from "../components/dashboard/PayrollApprovalCard"
 import { NotificationPrompt, TestNotificationButton } from "../components/pwa/PWABanners"
 import { useAuth } from "../hooks/useAuth"
 import { usePWA, useLiveNotifications } from "../hooks/usePWA"
-import { useEditRequests, useCashupApprovals } from "../hooks/useApprovals"
+import { useEditRequests, useCashupApprovals, useReviewedCashups } from "../hooks/useApprovals"
+import ReviewedCashupsCard from "../components/dashboard/ReviewedCashupsCard"
 import { useDashboardData } from "../hooks/useDashboardData"
 import { useShortages } from "../hooks/useShortages"
 import { usePendingPayroll } from "../hooks/usePayroll"
@@ -53,6 +54,7 @@ function DashboardInner() {
   const { shortages, reviewShortage } = useShortages({ all: false })
   const { pending: pendingPayroll, approve: pendingPayrollApprove } = usePendingPayroll(auth.username)
   const { pending: pendingCashups, decide: decideCashup } = useCashupApprovals(auth.username)
+  const { reviewed: reviewedCashups, disapprove: disapproveCashup, approveAgain: approveCashupAgain } = useReviewedCashups(auth.username, auth.role === "ceo" || auth.isOwner || auth.role === "owner")
   const { requests: editRequests, review: reviewEdit } = useEditRequests(auth.username)
   const { notifPermission } = usePWA()
   useLiveNotifications({ enabled: notifPermission === "granted", username: auth.username })
@@ -224,6 +226,21 @@ function DashboardInner() {
                   pendingCashups={pendingCashups}
                   onApproveCashup={handleApproveCashup}
                   onRejectCashup={handleRejectCashup}
+                />
+                <ReviewedCashupsCard
+                  reviewed={reviewedCashups}
+                  onDisapprove={(date, reason) =>
+                    disapproveCashup(date, reason).then(d => {
+                      if (d.ok) { toast.showToast("Disapproved", `${date} sent back to the cashier to correct`, "ok"); refresh() }
+                      else toast.showToast("Could not disapprove", d.error || "Try again", "err")
+                    })
+                  }
+                  onApproveAgain={date =>
+                    approveCashupAgain(date).then(d => {
+                      if (d.ok) { toast.showToast("Approved", `Cash reconciliation for ${date} approved`, "ok"); refresh() }
+                      else toast.showToast("Could not approve", d.error || "Try again", "err")
+                    })
+                  }
                 />
               </div>
             </div>

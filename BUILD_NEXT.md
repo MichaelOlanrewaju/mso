@@ -91,3 +91,10 @@ In a network-enabled environment, run `npm install` followed by `npm run build`,
   unclosed session at the old price (closed by the app, a script, or from another phone).
 - App no longer creates its own local "price changed" alert; it only shows the server's requirement, and purges old
   local ones on load. No more popup after the work is done or when no pump was running.
+
+## V24 — CEO can disapprove an approved cash reconciliation
+- Backend: `disapproveCashup` (CEO/Owner only; only works on APPROVED) -> status REJECTED so the cashier can correct and
+  resubmit without an edit request; logs CASHUP_DISAPPROVED and notifies the submitter with the reason.
+  `getReviewedCashups` (CEO/Owner) lists the last 14 days of APPROVED / REJECTED cash-ups.
+- Dashboard (CEO/Owner): new "Reviewed cash reconciliations" segment under Alerts. Approved rows have "Disapprove"
+  (inline confirm + optional reason); sent-back rows have "Approve again".

@@ -101,3 +101,42 @@ export function useCashupApprovals(username) {
 
   return { pending, refresh: load, decide }
 }
+
+/* Recently reviewed (APPROVED / REJECTED) cash reconciliations for the CEO/Owner, with the
+   ability to disapprove one that was approved by mistake. */
+export function useReviewedCashups(username, enabled = true) {
+  const [reviewed, setReviewed] = useState([])
+
+  const load = useCallback(() => {
+    if (!SCRIPT_URL || !username || !enabled) return
+    const url = new URL(SCRIPT_URL)
+    url.searchParams.set("action", "getReviewedCashups")
+    url.searchParams.set("station", activeStation())
+    url.searchParams.set("username", username)
+    url.searchParams.set("token", getToken())
+    fetch(url.toString(), { method: "GET", redirect: "follow" })
+      .then(r => r.json())
+      .then(d => { if (d.ok && d.reviewed) setReviewed(d.reviewed) })
+      .catch(() => {})
+  }, [username, enabled])
+
+  useEffect(() => { load() }, [load])
+
+  const call = useCallback((action, date, reason) => {
+    const url = new URL(SCRIPT_URL)
+    url.searchParams.set("action", action)
+    url.searchParams.set("station", activeStation())
+    url.searchParams.set("date", date)
+    url.searchParams.set("username", username || "")
+    url.searchParams.set("token", getToken())
+    if (reason) url.searchParams.set("reason", reason)
+    return fetch(url.toString(), { method: "GET", redirect: "follow" })
+      .then(r => r.json())
+      .then(d => { if (d.ok) load(); return d })
+  }, [username, load])
+
+  const disapprove = useCallback((date, reason) => call("disapproveCashup", date, reason), [call])
+  const approveAgain = useCallback((date) => call("approveCashup", date), [call])
+
+  return { reviewed, refresh: load, disapprove, approveAgain }
+}
