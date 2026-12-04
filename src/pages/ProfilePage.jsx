@@ -54,6 +54,7 @@ export default function ProfilePage() {
 
   const toast = useToast()
   const [syncing, setSyncing] = useState(false)
+  const [refreshingApp, setRefreshingApp] = useState(false)
   const [profile, setProfile] = useState(null)
   const [loadingProfile, setLoadingProfile] = useState(true)
 
@@ -421,6 +422,35 @@ export default function ProfilePage() {
               </button>
               <div className="mt-1.5 text-center text-[10.5px] text-ink-4">
                 Just been reassigned to a different station or role? Tap this instead of logging out.
+              </div>
+
+              {/* Fresh start without logging out: drops the stored copy of the app (service worker +
+                  cache storage) and reloads, so the newest version is fetched. Login, station and
+                  saved drafts are kept — only the app files are cleared. */}
+              <button type="button"
+                onClick={async () => {
+                  setRefreshingApp(true)
+                  try {
+                    if ("serviceWorker" in navigator) {
+                      const regs = await navigator.serviceWorker.getRegistrations()
+                      await Promise.all(regs.map(r => r.unregister()))
+                    }
+                    if (window.caches) {
+                      const names = await caches.keys()
+                      await Promise.all(names.map(n => caches.delete(n)))
+                    }
+                  } catch (e) { /* reload anyway */ }
+                  window.location.reload()
+                }}
+                disabled={refreshingApp}
+                className="mt-3 flex h-9 w-full items-center justify-center gap-2 rounded-[9px] border border-border bg-surface text-[12.5px] font-bold text-ink-2 disabled:opacity-60">
+                {refreshingApp
+                  ? <span className="h-3.5 w-3.5 animate-spin-fast rounded-full border-2 border-ink-4/30 border-t-ink-4" />
+                  : <i className="bi bi-arrow-clockwise" />}
+                {refreshingApp ? "Refreshing…" : "Refresh app"}
+              </button>
+              <div className="mt-1.5 text-center text-[10.5px] text-ink-4">
+                Showing old screens or a missing feature after an update? Tap this to load the newest version. You stay logged in.
               </div>
             </div>
           </>

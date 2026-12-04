@@ -1,6 +1,6 @@
-import React, { Suspense, lazy } from "react"
+import React, { Suspense, lazy, useEffect } from "react"
 import UpdateBanner from "./components/layout/UpdateBanner"
-import { Routes, Route, useLocation } from "react-router-dom"
+import { Routes, Route, useLocation, useNavigate } from "react-router-dom"
 import { PageTransition, motion } from "./components/motion"
 import { OfflineBanner } from "./components/pwa/PWABanners"
 import StationGuard from "./components/layout/StationGuard"
@@ -91,6 +91,20 @@ export default function App() {
   // Only supervisors need the live cutover alert — they're the ones who
   // close pumps. GM/Owner already see price changes reflected wherever
   // they look; cashiers don't touch pump metres.
+  /* Fresh start for multi-station GMs: every time the app is launched (a new browser/app session —
+     not a reload inside it), a GM who can pick a station lands on the start page, exactly like the CEO,
+     instead of silently resuming wherever they were. Gives them a clear starting point and a chance to
+     refresh. A reload inside the same session does not trigger it again (sessionStorage flag). */
+  const navigate = useNavigate()
+  useEffect(() => {
+    if (auth.loading || !auth.user) return
+    let seen = true
+    try { seen = sessionStorage.getItem("mso_launch_seen") === "1" } catch (e) { seen = true }
+    if (seen) return
+    try { sessionStorage.setItem("mso_launch_seen", "1") } catch (e) { return }
+    if (auth.role === "gm" && auth.canPickStation && location.pathname !== "/select") navigate("/select", { replace: true })
+  }, [auth.loading, auth.user]) // eslint-disable-line react-hooks/exhaustive-deps
+
   const isSupervisor = !auth.loading && auth.user && auth.role === "supervisor"
   const { pendingChange } = usePriceWatch({ enabled: isSupervisor })
 

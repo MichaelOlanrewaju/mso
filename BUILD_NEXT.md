@@ -98,3 +98,16 @@ In a network-enabled environment, run `npm install` followed by `npm run build`,
   `getReviewedCashups` (CEO/Owner) lists the last 14 days of APPROVED / REJECTED cash-ups.
 - Dashboard (CEO/Owner): new "Reviewed cash reconciliations" segment under Alerts. Approved rows have "Disapprove"
   (inline confirm + optional reason); sent-back rows have "Approve again".
+
+## V25 — Refresh app (all roles) + faster update check on reopen
+- Profile page: new "Refresh app" button — unregisters the service worker, clears Cache Storage and reloads.
+  Login / station / drafts (localStorage) are kept. Available to every role.
+- main.jsx: the service worker is re-checked immediately whenever the installed app returns to the foreground
+  (timers are paused in the background, so a reopened app used to show the old version for a while).
+
+## V26 — GM (multi-station) lands on the start page on every app launch
+- App.jsx: on the first load of a browser/app session (sessionStorage flag mso_launch_seen), a GM whose account can
+  pick a station is sent to /select, like the CEO. A reload inside the same session does not repeat it.
+  Single-station GMs and other roles are unchanged.
+- SelectStationPage now opens the role's own dashboard after a station is chosen (a GM goes to /dashboard-gm/<station>,
+  not the CEO dashboard).

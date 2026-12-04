@@ -22,6 +22,9 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
            Before that, sw.js was byte-for-byte identical between deploys, no update was ever
            detected, and the app kept running stale code — don't remove the stamping step. */
         setInterval(() => reg.update(), 60000)
+        /* Timers are paused while the installed app sits in the background, so a reopened app could
+           show the old version for a minute or more. Check immediately whenever it comes back to the front. */
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}) })
 
         /* A new worker must NOT silently take over: a forced reload throws away whatever the user
            is typing (a dip reading, a chat message). So we only announce that an update is ready;

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react"
 import { litres, litresValue } from "../utils/format"
 import { tanksFor } from "../config/stations"
 import { setActiveStation } from "../utils/station"
-import { useAuth } from "../hooks/useAuth"
+import { useAuth, dashboardPathFor } from "../hooks/useAuth"
 import { usePageTitle } from "../hooks/usePageTitle"
 import { roleLabel } from "../utils/format"
 
@@ -192,7 +192,7 @@ export default function SelectStationPage() {
     } catch (e) {}
     /* Full reload rather than navigate(), so the theme repaints and every hook
        re-reads the new station from scratch. */
-    window.location.href = `/dashboard/${station}`
+    window.location.href = dashboardPathFor({ role: auth.role, station, u: auth.username })
   }
 
   /* `split` is true while loading (dashes, so the layout doesn't jump when numbers arrive)
