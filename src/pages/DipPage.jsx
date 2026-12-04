@@ -48,7 +48,7 @@ function DipInner() {
   } = useDipData(auth.username, date)
   const { prices, loading: pricesLoading, refresh: refreshPrices } = usePrices()
   const { settings } = useSettings()
-  const photoUploadEnabled = settings.photoUploadEnabled !== "false"
+  const photoUploadEnabled = false   // camera only — gallery/file attach is no longer offered
 
   const navigate = useNavigate()
   const toast = useToast()
@@ -428,7 +428,7 @@ function DipInner() {
                   photo={photos[stepKey]}
                   onCapture={handlePhoto}
                   label={photoUploadEnabled ? `Add ${step.cfg.id} photo` : `Take ${step.cfg.id} photo`}
-                  sub={photoUploadEnabled ? "Optional evidence photo" : "Camera only — gallery attach is switched off"}
+                  sub={photoUploadEnabled ? "Optional evidence photo" : "Camera only — take it with the phone camera"}
                   progress={uploadProgress[stepKey]}
                   cameraOnly={!photoUploadEnabled}
                 />

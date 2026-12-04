@@ -1,17 +1,10 @@
-import React, { useRef, useState } from "react"
+import React, { useState } from "react"
 import { useDriveImage } from "../../hooks/useDriveImage"
+import CameraCapture from "./CameraCapture"
 
 export default function PhotoCapture({ photo, onCapture, label = "Add dip photo", sub = "Optional evidence photo", progress }) {
-  const inputRef = useRef(null)
   const [lightboxOpen, setLightboxOpen] = useState(false)
-
-  const handleChange = e => {
-    const file = e.target.files && e.target.files[0]
-    if (!file) return
-    const reader = new FileReader()
-    reader.onload = ev => onCapture(ev.target.result, file.type)
-    reader.readAsDataURL(file)
-  }
+  const [cameraOpen, setCameraOpen] = useState(false)
 
   const done = Boolean(photo && photo.saved)
   const uploading = typeof progress === "number" && progress < 100
@@ -31,26 +24,13 @@ export default function PhotoCapture({ photo, onCapture, label = "Add dip photo"
 
   return (
     <>
-      {/* Confirmed directly, tracing a real "nothing happens at all" report
-         through to its actual cause: adding capture="environment" here
-         (to enforce camera-only when gallery-attach is switched off) is
-         what broke this. Photo capture worked before that change, and
-         stopped working specifically when the toggle was off — which is
-         exactly the one condition that applies this attribute. Removed
-         entirely: a working picker that offers both camera and gallery is
-         a better outcome than a completely inert one. The gallery-off
-         setting still controls whether a supervisor SHOULD use gallery
-         (and the app's own messaging reflects that), even though the OS
-         picker itself no longer technically blocks it — enforcing that at
-         the picker level isn't worth breaking capture entirely on this
-         class of device. */}
-      <input
-        ref={inputRef}
-        type="file"
-        accept="image/*"
-        className="absolute h-px w-px overflow-hidden opacity-0"
-        style={{ clip: "rect(0,0,0,0)" }}
-        onChange={handleChange}
+      {/* Camera only, always: there is no file input here, so a photo can't be picked from the gallery
+         or files. The in-app camera opens the rear camera live; if the phone blocks it, the fallback
+         is the phone's own camera app (capture="environment"), still take-only. */}
+      <CameraCapture
+        open={cameraOpen}
+        onClose={() => setCameraOpen(false)}
+        onCapture={(dataUri, type) => onCapture(dataUri, type)}
       />
       <div
         className={`relative mt-3.5 flex w-full items-center gap-3 overflow-hidden rounded-[14px] border-[1.5px] px-3.5 py-3 transition-all ${
@@ -95,7 +75,7 @@ export default function PhotoCapture({ photo, onCapture, label = "Add dip photo"
         <button
           type="button"
           disabled={uploading}
-          onClick={() => inputRef.current && inputRef.current.click()}
+          onClick={() => setCameraOpen(true)}
           className="relative flex-1 text-left"
         >
           <div className={`text-[12.5px] font-bold ${done ? "text-green" : "text-ink-2"}`}>
@@ -109,7 +89,7 @@ export default function PhotoCapture({ photo, onCapture, label = "Add dip photo"
         {!uploading && !done && (
           <button
             type="button"
-            onClick={() => inputRef.current && inputRef.current.click()}
+            onClick={() => setCameraOpen(true)}
             className="relative flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full bg-cyan"
           >
             <i className="bi bi-plus text-[13px] text-white" />

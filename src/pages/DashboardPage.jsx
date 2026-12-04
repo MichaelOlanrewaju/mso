@@ -1,7 +1,6 @@
 import React, { useState } from "react"
 import CashupApprovalPreview from "../components/dashboard/CashupApprovalPreview"
 import CashAtHandCard from "../components/dashboard/CashAtHandCard"
-import PhotoUploadToggleCard from "../components/dashboard/PhotoUploadToggleCard"
 import DischargeEditToggleCard from "../components/dashboard/DischargeEditToggleCard"
 import { getStation } from "../config/stations"
 import Sidebar from "../components/layout/Sidebar"
@@ -349,7 +348,6 @@ function DashboardInner() {
             <div className="enter" style={delay(5)}>
               <SectionLabel>Settings</SectionLabel>
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                <PhotoUploadToggleCard role={auth.role} username={auth.username} />
                 <DischargeEditToggleCard role={auth.role} username={auth.username} />
               </div>
             </div>

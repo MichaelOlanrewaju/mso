@@ -61,7 +61,7 @@ function SalesInner() {
   } = useSalesEntry(auth.username, auth.name, date)
   const { prices, refresh: refreshPrices } = usePrices()
   const { settings } = useSettings()
-  const photoUploadEnabled = settings.photoUploadEnabled !== "false"
+  const photoUploadEnabled = false   // camera only — gallery/file attach is no longer offered
   const { attendants } = useAttendants(auth.username)
 
   /* Run the cutover: one reading per pump closes the old-price session and
@@ -479,7 +479,7 @@ function SalesInner() {
                   photo={photos[stepKey]}
                   onCapture={handlePhoto}
                   label={photoUploadEnabled ? `Add Pump ${step.pump.pumpId || step.pump.id} photo` : `Take Pump ${step.pump.pumpId || step.pump.id} photo`}
-                  sub={photoUploadEnabled ? "Optional evidence photo" : "Camera only — gallery attach is switched off"}
+                  sub={photoUploadEnabled ? "Optional evidence photo" : "Camera only — take it with the phone camera"}
                   progress={uploadProgress[stepKey]}
                   cameraOnly={!photoUploadEnabled}
                 />

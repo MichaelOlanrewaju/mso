@@ -111,3 +111,9 @@ In a network-enabled environment, run `npm install` followed by `npm run build`,
   Single-station GMs and other roles are unchanged.
 - SelectStationPage now opens the role's own dashboard after a station is chosen (a GM goes to /dashboard-gm/<station>,
   not the CEO dashboard).
+
+## V27 — Camera-only photos (Dip / Pump)
+- New components/dip/CameraCapture.jsx: in-app live camera (getUserMedia, rear camera), Retake / Use photo. No gallery or file picker anywhere.
+- PhotoCapture.jsx uses it; SalesPage/DipPage hard-set photoUploadEnabled=false.
+- Fallback only if camera permission is blocked: phone camera app via <input capture="environment">.
+- Removed obsolete CEO "Dip / Pump Photo Upload" toggle card from DashboardPage.
