@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react"
 import { activeStation } from "../../utils/station"
 import { naira } from "../../utils/format"
+import CashupRundown from "./CashupRundown"
 
 const SCRIPT_URL = import.meta.env.VITE_SCRIPT_URL
 
@@ -49,8 +50,8 @@ export default function ApprovalPreviewModal({ date, username, onApprove, onReje
 
   return (
     <div className="fixed inset-0 z-[9999] flex items-end justify-center bg-black/50 sm:items-center" onClick={onClose}>
-      <div className="max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-[22px] bg-white sm:rounded-[22px]" onClick={e => e.stopPropagation()}>
-        <div className="flex items-center justify-between border-b border-surface px-5 py-4">
+      <div className="max-h-[90vh] w-full max-w-[480px] overflow-y-auto rounded-t-[22px] bg-white sm:rounded-[22px]" onClick={e => e.stopPropagation()}>
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-surface bg-white px-5 py-4">
           <div>
             <div className="text-[15px] font-extrabold text-ink">Cash Reconciliation</div>
             <div className="text-[12px] text-ink-4">{date}</div>
@@ -68,44 +69,11 @@ export default function ApprovalPreviewModal({ date, username, onApprove, onReje
             <div className="py-8 text-center text-[13px] text-ink-4">Couldn't load this day's figures. You can still open the full summary instead.</div>
           )}
           {status === "ready" && report && (
-            <>
-              <div className="mb-4 grid grid-cols-2 gap-2.5">
-                <div className="rounded-[13px] bg-surface p-3">
-                  <div className="text-[9.5px] font-bold uppercase tracking-[0.5px] text-ink-4">Collected</div>
-                  <div className="mono mt-0.5 text-[15px] font-extrabold text-ink">{naira(collected)}</div>
-                </div>
-                <div className="rounded-[13px] bg-surface p-3">
-                  <div className="text-[9.5px] font-bold uppercase tracking-[0.5px] text-ink-4">Expenses</div>
-                  <div className="mono mt-0.5 text-[15px] font-extrabold text-red">−{naira(report.total_expenses || 0)}</div>
-                </div>
-                <div className="rounded-[13px] bg-green-light p-3">
-                  <div className="text-[9.5px] font-bold uppercase tracking-[0.5px] text-green">Cash to Bank</div>
-                  <div className="mono mt-0.5 text-[15px] font-extrabold text-green">{naira(report.to_bank || 0)}</div>
-                </div>
-                <div className="rounded-[13px] bg-surface p-3">
-                  <div className={`text-[9.5px] font-bold uppercase tracking-[0.5px] ${varianceColor}`}>Variance</div>
-                  <div className={`mono mt-0.5 text-[15px] font-extrabold ${varianceColor}`}>{naira(variance)} · {varianceLabel}</div>
-                </div>
-              </div>
-
-              {report.expense_items && report.expense_items.length > 0 && (
-                <div className="mb-4">
-                  <div className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.5px] text-ink-4">Expense breakdown</div>
-                  <div className="space-y-1 rounded-[13px] border border-border p-3">
-                    {report.expense_items.map((e, i) => (
-                      <div key={i} className="flex justify-between text-[12px] text-ink-3">
-                        <span>{e.description || "Expense"}</span>
-                        <span className="mono font-semibold">−{naira(Number(e.amount) || 0)}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </>
+            <CashupRundown report={report} date={date} />
           )}
         </div>
 
-        <div className="flex gap-2.5 border-t border-surface px-5 py-4">
+        <div className="sticky bottom-0 flex gap-2.5 border-t border-surface bg-white px-5 py-4">
           <button type="button" onClick={() => onReject(date)}
             className="flex-1 rounded-[12px] border border-red/25 bg-red-light py-3 text-[13.5px] font-bold text-red">
             Reject

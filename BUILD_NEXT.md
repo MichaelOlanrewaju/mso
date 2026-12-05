@@ -120,3 +120,7 @@ In a network-enabled environment, run `npm install` followed by `npm run build`,
 
 ## V28 — Expense items on Daily Summary
 - Cash movement section (screen) and Cash & Reconciliation (print) now list each expense item (description + amount) under the Expenses total.
+
+## V29 — Full rundown before approval
+- New components/dashboard/CashupRundown.jsx used by CashupApprovalPreview (dashboard/GM) and ApprovalPreviewModal (alert card): fuel sales, per-pump litres, tanks, all payment channels + variance, LPG/lube, each expense, excess, cash-to-bank workings, proof photos, remarks, and a "Check before approving" box (shortage, to-bank mismatch, no pump data, expense total mismatch, duplicate expense).
+- SummaryPage now exports tankRows/pumpRows/liveFuelData/liveMarginByTank/reconciliationFor (shared so numbers match the Summary).

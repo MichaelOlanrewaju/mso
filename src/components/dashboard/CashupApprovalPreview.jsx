@@ -2,6 +2,7 @@ import React from "react"
 import { useRecordsData } from "../../hooks/useRecordsData"
 import { naira } from "../../utils/format"
 import { activeStation } from "../../utils/station"
+import CashupRundown from "./CashupRundown"
 
 /**
  * Shown when someone taps "Approve" on a pending cash reconciliation.
@@ -38,7 +39,7 @@ export default function CashupApprovalPreview({ date, onApprove, onReject, onClo
   return (
     <div className="fixed inset-0 z-[9999] flex items-end justify-center bg-black/50 sm:items-center" onClick={onClose}>
       <div
-        className="max-h-[85vh] w-full max-w-[440px] overflow-y-auto rounded-t-[22px] bg-white sm:rounded-[22px]"
+        className="max-h-[90vh] w-full max-w-[480px] overflow-y-auto rounded-t-[22px] bg-white sm:rounded-[22px]"
         onClick={e => e.stopPropagation()}
       >
         <div className="sticky top-0 flex items-center justify-between border-b border-surface bg-white px-5 py-4">
@@ -57,47 +58,7 @@ export default function CashupApprovalPreview({ date, onApprove, onReject, onClo
               <span className="h-6 w-6 animate-spin-fast rounded-full border-2 border-ink-4/30 border-t-ink-4" />
             </div>
           ) : (
-            <>
-              <div className="mb-4 rounded-[14px] bg-surface p-4">
-                <div className="text-[10px] font-bold uppercase tracking-[0.6px] text-ink-4">Cash to Bank</div>
-                <div className="mono mt-1 text-[26px] font-black text-ink">{naira(report?.to_bank || 0)}</div>
-              </div>
-
-              <div className="mb-4 space-y-2">
-                {[
-                  ["POS (M.P)", report?.pos_mp],
-                  ["POS (Z.M)", report?.pos_zm],
-                  ["Transfer (M.P)", report?.trf_mp],
-                  ["Cash", report?.cash],
-                  ["Expenses", -(report?.total_expenses || 0)],
-                ].map(([label, val]) => (
-                  <div key={label} className="flex items-center justify-between text-[13px]">
-                    <span className="text-ink-3">{label}</span>
-                    <span className={`mono font-semibold ${val < 0 ? "text-red" : "text-ink"}`}>{naira(val || 0)}</span>
-                  </div>
-                ))}
-              </div>
-
-              {report?.expense_items?.length > 0 && (
-                <div className="mb-4 rounded-[12px] border border-border p-3">
-                  <div className="mb-2 text-[10px] font-bold uppercase tracking-[0.6px] text-ink-4">What the expenses were for</div>
-                  {report.expense_items.map((e, i) => (
-                    <div key={i} className="flex justify-between text-[12px] text-ink-3">
-                      <span>{e.description}</span>
-                      <span className="mono">{naira(e.amount)}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              <div className="flex items-center justify-between rounded-[12px] border border-border px-4 py-3">
-                <span className="text-[12.5px] font-bold text-ink-3">Variance</span>
-                <div className="text-right">
-                  <div className={`mono text-[15px] font-extrabold ${varianceColor}`}>{naira(variance)}</div>
-                  <div className={`text-[10px] font-bold uppercase ${varianceColor}`}>{varianceLabel}</div>
-                </div>
-              </div>
-            </>
+            <CashupRundown report={report} date={date} />
           )}
         </div>
 

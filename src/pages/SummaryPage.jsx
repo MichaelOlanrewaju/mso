@@ -110,7 +110,7 @@ function liveDiff(report, tankId) {
   return (close > 0 || dipClosed(report)) ? Math.max(0, Math.round((open - close) * 100) / 100) : (Number(report[`${tankId}_diff`]) || 0)
 }
 
-function tankRows(report, marginByTank) {
+export function tankRows(report, marginByTank) {
   return [
     { id: "TK 1", product: "PMS", opening: report.tk1_opening, closing: report.tk1_closing, diff: liveDiff(report, "tk1"), margin: marginByTank?.TK1 ?? report.tk1_margin },
     { id: "TK 2", product: "PMS", opening: report.tk2_opening, closing: report.tk2_closing, diff: liveDiff(report, "tk2"), margin: marginByTank?.TK2 ?? report.tk2_margin },
@@ -122,7 +122,7 @@ function tankRows(report, marginByTank) {
   ]
 }
 
-function pumpRows(report) {
+export function pumpRows(report) {
   const map = report.pumpMetres || {}
   /* Was Object.keys(map).sort() — plain alphabetical, which put LPG1
      first and scattered P1_AGO in the middle (LPG1, P1, P1_AGO, P2, P3,
@@ -181,7 +181,7 @@ function pumpRows(report) {
    pms_litres/pms_revenue/grand_total all read zero). Every figure derived
    from fuel sold — variance, the Grand Total hero, anything — uses this
    single live computation instead of trusting a field that can go stale. */
-function liveFuelData(report) {
+export function liveFuelData(report) {
   const map = report.pumpMetres || {}
   let pmsPumpLitres = 0, agoPumpLitres = 0, pmsPumpRevenue = 0, agoPumpRevenue = 0, hasPumpSessionData = false
   Object.keys(map).forEach(pump => {
@@ -242,7 +242,7 @@ function liveFuelData(report) {
    margin at all, because nothing ever recalculated it. This computes margin
    LIVE instead, the same formula the backend uses, straight from real pump
    session data — so it's always correct, no resubmission needed. */
-function liveMarginByTank(report, station) {
+export function liveMarginByTank(report, station) {
   const map = report.pumpMetres || {}
   const litresByTank = {}
   pumpsFor(station).forEach(p => {
@@ -271,7 +271,7 @@ function liveMarginByTank(report, station) {
   return marginByTank
 }
 
-function reconciliationFor(report) {
+export function reconciliationFor(report) {
   const { fuelRevenue, hasFuelData } = liveFuelData(report)
   /* CASH is entered gross — confirmed directly: CASH minus TOTAL_EXPENSES
      consistently equals TO_BANK on every real day checked. That means the
