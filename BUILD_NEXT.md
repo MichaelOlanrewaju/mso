@@ -117,3 +117,6 @@ In a network-enabled environment, run `npm install` followed by `npm run build`,
 - PhotoCapture.jsx uses it; SalesPage/DipPage hard-set photoUploadEnabled=false.
 - Fallback only if camera permission is blocked: phone camera app via <input capture="environment">.
 - Removed obsolete CEO "Dip / Pump Photo Upload" toggle card from DashboardPage.
+
+## V28 — Expense items on Daily Summary
+- Cash movement section (screen) and Cash & Reconciliation (print) now list each expense item (description + amount) under the Expenses total.

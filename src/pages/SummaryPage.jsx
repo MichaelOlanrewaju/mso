@@ -592,6 +592,7 @@ function DailySummaryPrint({ report, date, canSeeMarginAmount, station, dateLabe
           <div className="mb-1.5 text-[9px] font-extrabold uppercase tracking-[0.8px] pd-label">Cash & Reconciliation</div>
           {row("Collected", naira(paymentTotal), true)}
           {row("Expenses", naira(expenses))}
+          {(report.expense_items || []).map((e, i) => <React.Fragment key={i}>{row(`   ${e.description || "Expense"}`, naira(Number(e.amount) || 0))}</React.Fragment>)}
           {row("POS charges", naira((report.pos_mp_charge || 0) + (report.pos_zm_charge || 0)))}
           {row("Cash to bank", naira(bank), true)}
           {(report.excess_items || []).length > 0 && row("Excess (to Cash At Hand)", `+${naira(report.excess_items.reduce((sum, e) => sum + (Number(e.amount) || 0), 0))}`)}
@@ -1068,7 +1069,7 @@ function SummaryInner() {
               </>}
 
               <div className="mb-5 grid gap-4 lg:grid-cols-3">
-                <SummarySection title="Cash movement" eyebrow="End-of-day position"><div className="space-y-2.5"><Row label="Collected" value={naira(paymentTotal)} /><Row label="Expenses" value={`−${naira(expenses)}`} tone="amber" /><Row label="POS charges" value={`−${naira((report.pos_mp_charge || 0) + (report.pos_zm_charge || 0))}`} /><div className="border-t border-slate-100 pt-3"><Row label="Cash to bank" value={naira(bank)} bold tone="green" /></div>
+                <SummarySection title="Cash movement" eyebrow="End-of-day position"><div className="space-y-2.5"><Row label="Collected" value={naira(paymentTotal)} /><Row label="Expenses" value={`−${naira(expenses)}`} tone="amber" />{(report.expense_items || []).map((e, i) => <div key={i} className="flex items-center justify-between gap-3 pl-3 text-[12px] text-slate-500"><span className="min-w-0 truncate">• {e.description || "Expense"}</span><span className="shrink-0 font-semibold tabular-nums">−{naira(Number(e.amount) || 0)}</span></div>)}<Row label="POS charges" value={`−${naira((report.pos_mp_charge || 0) + (report.pos_zm_charge || 0))}`} /><div className="border-t border-slate-100 pt-3"><Row label="Cash to bank" value={naira(bank)} bold tone="green" /></div>
                   {excessItems.length > 0 && (
                     <div className="border-t border-slate-100 pt-3">
                       <Row label="Excess" value={`+${naira(excessTotal)}`} tone="green" sub="Extra cash found — counts toward Cash At Hand" />
