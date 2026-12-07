@@ -163,3 +163,5 @@ In a network-enabled environment, run `npm install` followed by `npm run build`,
 ## V33 addendum — launch celebration (Mobil Ikotun)
 - New `components/executive/LaunchConfetti.jsx`: canvas confetti/streamer rain from the top in Mobil red, white and gold; ends by itself (~7.5s).
 - `NewStationWelcome.jsx`: card, title, stat tiles and steps drop in with springs; confetti plays once per browser session; "Celebrate" button replays; skipped entirely for reduced motion.
+- Station Assignments: move switch now lists all stations incl. Mobil Ikotun (greyed until the backend ping reports it); stacked layout on phones.
+- Mobil Ikotun colour changed from red to brand blue #00A3F0 (primary #0079B5, gradients, welcome card, confetti, select page).

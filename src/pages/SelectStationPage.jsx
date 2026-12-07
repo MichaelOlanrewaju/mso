@@ -12,7 +12,7 @@ const SCRIPT_URL = import.meta.env.VITE_SCRIPT_URL
 const THEME = {
   mso: { surface: "linear-gradient(160deg, rgba(0,170,251,0.46) 0%, rgba(0,61,92,0.40) 100%)", border: "rgba(0,170,251,0.45)", accent: "#00AAFB", name: "#FFFFFF" },
   mrs: { surface: "linear-gradient(160deg, rgba(95,31,51,0.78) 0%, rgba(46,15,25,0.60) 100%)", border: "rgba(234,170,24,0.40)", accent: "#eaaa18", name: "#F7E3B0" },
-  mik: { surface: "linear-gradient(160deg, rgba(237,27,46,0.42) 0%, rgba(86,10,18,0.55) 100%)", border: "rgba(237,27,46,0.45)", accent: "#FF4D5C", name: "#FFFFFF" },
+  mik: { surface: "linear-gradient(160deg, rgba(0,163,240,0.40) 0%, rgba(0,70,110,0.55) 100%)", border: "rgba(0,163,240,0.5)", accent: "#5CC8F7", name: "#FFFFFF" },
 }
 
 const stationHasLpg = key => tanksFor(key).some(t => t.product === "LPG")

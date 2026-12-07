@@ -105,8 +105,8 @@ export const STATIONS = {
   mik: {
     key: "mik",
     /* Mobil Ikotun — Igando Road. A third Mobil-branded site. Its colour is the
-       red of the Mobil wordmark, so it reads as its own station next to Mobil
-       Idowu Egba (blue) and M&M (wine and gold).
+       brand blue #00A3F0 chosen by the CEO (a lighter, brighter blue than Mobil Idowu Egba's deep
+       navy), with M&M in wine and gold.
 
        `connected: false` means the front end is built and selectable, but there
        is no backend workbook for it yet. Anything that talks to the Apps Script
@@ -124,14 +124,14 @@ export const STATIONS = {
     connected: false,
     isNew: true,           // shows the "new station" welcome card on the CEO and GM dashboards
     theme: {
-      primary: "#7A0F1A",    // deep Mobil red
-      accent: "#ED1B2E",     // Mobil red — the dominant colour
-      primaryDark: "#560A12",
-      accentDark: "#C4111F",
-      accentLight: "#FDECEE",
-      primaryLight: "#FBE4E7",
-      gradient: "linear-gradient(135deg,#7A0F1A 0%,#560A12 100%)",
-      gradientBtn: "linear-gradient(135deg,#7A0F1A,#ED1B2E)",
+      primary: "#0079B5",    // deeper shade of the brand blue (readable behind white text)
+      accent: "#00A3F0",     // Mobil Ikotun brand blue — the dominant colour
+      primaryDark: "#005A87",
+      accentDark: "#0084C7",
+      accentLight: "#E5F5FD",
+      primaryLight: "#E1F2FB",
+      gradient: "linear-gradient(135deg,#0079B5 0%,#005A87 100%)",
+      gradientBtn: "linear-gradient(135deg,#0079B5,#00A3F0)",
     },
     /* Allocation supplied by the CEO, 7 Dec 2026. Tanks are numbered TK1..TK3 to match the other
        stations' naming. Products inferred from the pump names: TK1 and TK2 sell PMS, TK3 sells AGO

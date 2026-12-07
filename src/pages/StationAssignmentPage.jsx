@@ -4,7 +4,7 @@ import SafeAreaDebug from "../components/ui/SafeAreaDebug"
 import { useAuth, dashboardPathFor } from "../hooks/useAuth"
 import { usePageTitle } from "../hooks/usePageTitle"
 import { useStationAssignment } from "../hooks/useStationAssignment"
-import { getStation, CONNECTED_KEYS as STATION_KEYS } from "../config/stations"
+import { getStation, STATION_KEYS, isConnected } from "../config/stations"
 
 /* Small station chip, coloured from that station's own palette so MSO and M&M
    are distinguishable at a glance. */
@@ -77,7 +77,7 @@ export default function StationAssignmentPage() {
         <div className="mb-1 overflow-hidden rounded-panel border border-border bg-white shadow-card">
           {people.map((p, i) => (
             <div key={p.username}
-              className={`flex items-center gap-3 px-4 py-3.5 ${i < people.length - 1 ? "border-b border-surface" : ""}`}>
+              className={`flex flex-wrap items-center gap-x-3 gap-y-2.5 px-4 py-3.5 ${i < people.length - 1 ? "border-b border-surface" : ""}`}>
               <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-surface text-[13px] font-extrabold text-ink-3">
                 {(p.name || p.username).charAt(0).toUpperCase()}
               </div>
@@ -92,20 +92,22 @@ export default function StationAssignmentPage() {
               </div>
               {/* The move control: a segmented MSO / M&M switch. Tapping the other
                   station moves them. The one they're on is highlighted. */}
-              <div className="flex flex-shrink-0 overflow-hidden rounded-[10px] border border-border">
+              <div className="flex w-full flex-shrink-0 overflow-hidden rounded-[10px] border border-border sm:w-auto">
                 {STATION_KEYS.map(key => {
                   const active = p.station === key
                   const st = getStation(key)
                   const busy = savingUser === p.username
+                  const offline = !isConnected(key)   // backend hasn't reported this station yet
                   return (
-                    <button key={key} type="button" disabled={busy || active}
+                    <button key={key} type="button" disabled={busy || active || offline}
+                      title={offline ? `${st.name} isn't connected to the backend yet` : undefined}
                       onClick={() => move(p, key)}
-                      className={`px-3 py-2 text-[11px] font-bold transition-colors ${
+                      className={`flex-1 px-3 py-2 text-[11px] font-bold transition-colors sm:flex-none ${
                         active ? "text-white" : "bg-white text-ink-3 hover:bg-surface disabled:opacity-50"
                       }`}
                       style={active ? { background: getStation(key).theme.primary } : undefined}
                     >
-                      {busy && !active ? "…" : st.short}
+                      {busy && !active ? "…" : (st.switchLabel || st.short)}
                     </button>
                   )
                 })}
@@ -143,8 +145,8 @@ export default function StationAssignmentPage() {
         )}
 
         <div className="mb-4 rounded-[12px] border border-cyan/15 bg-cyan-light/40 px-4 py-3 text-[11.5px] leading-relaxed text-ink-2">
-          Moving someone changes which station they see. A supervisor moved to M&amp;M lands on
-          the M&amp;M supervisor page and can't reach MSO — move them back any time.
+          Moving someone changes which station they see. Staff land on their new station's
+          own page the next time they sign in and can't reach the other stations — move them back any time.
           Owners see every station and aren't listed here.
         </div>
 

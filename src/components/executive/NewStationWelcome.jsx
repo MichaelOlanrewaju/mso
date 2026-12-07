@@ -64,13 +64,13 @@ export default function NewStationWelcome() {
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ type: "spring", stiffness: 140, damping: 13, mass: 0.9 }}
       className="relative mb-5 overflow-hidden rounded-[24px] text-white shadow-lift"
-      style={{ background: "linear-gradient(135deg, #3d0810 0%, #7A0F1A 46%, #B3121F 100%)" }}
+      style={{ background: "linear-gradient(135deg, #003d5c 0%, #0079B5 52%, #00A3F0 100%)" }}
     >
-      {/* soft red glow + fine grid, same language as the command-centre header */}
-      <div aria-hidden className="pointer-events-none absolute -right-24 -top-28 h-[340px] w-[340px] rounded-full opacity-60" style={{ background: "radial-gradient(circle, rgba(237,27,46,.75) 0%, rgba(237,27,46,0) 68%)" }} />
+      {/* soft blue glow + fine grid, same language as the command-centre header */}
+      <div aria-hidden className="pointer-events-none absolute -right-24 -top-28 h-[340px] w-[340px] rounded-full opacity-60" style={{ background: "radial-gradient(circle, rgba(120,215,255,.7) 0%, rgba(120,215,255,0) 68%)" }} />
       <div aria-hidden className="pointer-events-none absolute inset-0 opacity-[0.07]" style={{ backgroundImage: "linear-gradient(rgba(255,255,255,.9) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.9) 1px, transparent 1px)", backgroundSize: "34px 34px" }} />
-      {/* a thin Mobil-red / white / blue-free accent edge */}
-      <div aria-hidden className="absolute inset-x-0 bottom-0 h-[4px]" style={{ background: "linear-gradient(90deg,#ED1B2E,#ff6a76 50%,#ED1B2E)" }} />
+      {/* a thin light-blue / white accent edge */}
+      <div aria-hidden className="absolute inset-x-0 bottom-0 h-[4px]" style={{ background: "linear-gradient(90deg,#00A3F0,#8fdcff 50%,#00A3F0)" }} />
 
       {raining && !reduce && <LaunchConfetti burst={burst} onDone={() => setRaining(false)} />}
 
@@ -86,7 +86,7 @@ export default function NewStationWelcome() {
 
       <div className="relative z-[1] grid gap-6 px-5 pb-7 pt-6 md:grid-cols-[1.15fr_1fr] md:gap-8 md:px-8 md:pt-8">
         <div className="min-w-0">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-[1.2px] text-[#B3121F]">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-[1.2px] text-[#0079B5]">
             <i className="bi bi-stars" /> New station
           </span>
           <motion.h2 initial={reduce ? false : { opacity: 0, y: -40 }} animate={{ opacity: 1, y: 0 }} transition={{ type: "spring", stiffness: 130, damping: 12, delay: 0.12 }} className="m-0 mt-3.5 text-[clamp(1.7rem,4.6vw,2.6rem)] font-black leading-[1.04] tracking-[-0.035em]">{st.name}</motion.h2>
@@ -113,7 +113,7 @@ export default function NewStationWelcome() {
             {steps.map((x, i) => (
               <motion.li key={x.t} initial={reduce ? false : { opacity: 0, y: -30 }} animate={{ opacity: 1, y: 0 }} transition={{ type: "spring", stiffness: 150, damping: 14, delay: 0.45 + i * 0.12 }}>
                 <button type="button" onClick={() => navigate(x.to)} className="group flex w-full items-center gap-3 rounded-[16px] bg-white px-3.5 py-3 text-left text-ink shadow-card transition-transform duration-150 hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0">
-                  <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full text-[15px] text-white" style={{ background: "linear-gradient(135deg,#7A0F1A,#ED1B2E)" }}>
+                  <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full text-[15px] text-white" style={{ background: "linear-gradient(135deg,#0079B5,#00A3F0)" }}>
                     <i className={`bi ${STEP_ICONS[i]}`} />
                   </span>
                   <span className="min-w-0 flex-1">
