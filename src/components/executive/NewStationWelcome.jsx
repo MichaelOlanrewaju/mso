@@ -10,6 +10,7 @@ import LaunchConfetti from "./LaunchConfetti"
    from the station's own config — the tanks, capacities and pumps are the real allocation, and nothing
    here is invented data. The three "get started" steps are the real first-day jobs, each a shortcut. */
 const KEY = "mso.newStationWelcome.dismissed."
+const playedThisLoad = new Set()   // survives the card remounting on data refreshes
 const PLAYED = "mso.newStationWelcome.played."   // sessionStorage: the shower plays once per visit, not on every page change
 
 const fmt = n => Number(n).toLocaleString("en-NG")
@@ -27,8 +28,13 @@ export default function NewStationWelcome() {
   const [raining, setRaining] = useState(false)
   useEffect(() => {
     if (!st.isNew || hidden || reduce) return
-    let seen = false
-    try { seen = sessionStorage.getItem(PLAYED + key) === "1"; sessionStorage.setItem(PLAYED + key, "1") } catch { /* just play */ }
+    // Plays once per day per device: remembered in memory, sessionStorage AND localStorage,
+    // so a remount, a refresh or a blocked storage can never make it loop.
+    const today = new Date().toDateString()
+    let seen = playedThisLoad.has(key)
+    try { if (sessionStorage.getItem(PLAYED + key) === "1" || localStorage.getItem(PLAYED + key) === today) seen = true } catch { /* ignore */ }
+    playedThisLoad.add(key)
+    try { sessionStorage.setItem(PLAYED + key, "1"); localStorage.setItem(PLAYED + key, today) } catch { /* ignore */ }
     if (seen) return
     const t = setTimeout(() => { setBurst(b => b + 1); setRaining(true) }, 500)   // after the card has dropped in
     return () => clearTimeout(t)
