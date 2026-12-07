@@ -39,6 +39,7 @@ import ExecutiveHeader from "../components/executive/ExecutiveHeader"
 import PerformanceChart from "../components/executive/PerformanceChart"
 import ApprovalQueue, { approvalCount } from "../components/executive/ApprovalQueue"
 import OilLossOverview from "../components/executive/OilLossOverview"
+import NewStationWelcome from "../components/executive/NewStationWelcome"
 import StationSetupNotice from "../components/executive/StationSetupNotice"
 import SectionNav from "../components/executive/SectionNav"
 import { DashboardSection } from "../components/executive/ui"
@@ -209,6 +210,7 @@ function DashboardInner() {
               <div className="mb-3 flex justify-end"><TestNotificationButton /></div>
             )}
 
+            <NewStationWelcome />
             <StationSetupNotice />
 
             <SectionNav items={SECTIONS_CEO} />

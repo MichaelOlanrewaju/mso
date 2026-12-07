@@ -7,6 +7,10 @@ import { getStation } from "../../config/stations"
 export default function StationSetupNotice() {
   const st = getStation(activeStation())
   if (st.connected !== false) return null
+  /* While the new-station welcome card is on screen it already says this — don't repeat it. */
+  let welcomeShown = false
+  try { welcomeShown = !!st.isNew && localStorage.getItem("mso.newStationWelcome.dismissed." + st.key) !== "1" } catch { welcomeShown = !!st.isNew }
+  if (welcomeShown) return null
   return (
     <div role="status" className="mb-4 flex items-start gap-3 rounded-panel border border-border bg-white px-4 py-3.5 shadow-card">
       <span className="mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full text-[14px] text-white" style={{ background: "var(--brand-accent)" }}>

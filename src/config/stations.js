@@ -122,6 +122,7 @@ export const STATIONS = {
     switchLabel: "Mobil Ikotun",
     address: "Igando Road · Lagos",
     connected: false,
+    isNew: true,           // shows the "new station" welcome card on the CEO and GM dashboards
     theme: {
       primary: "#7A0F1A",    // deep Mobil red
       accent: "#ED1B2E",     // Mobil red — the dominant colour

@@ -158,3 +158,8 @@ In a network-enabled environment, run `npm install` followed by `npm run build`,
 - V33: Mobil Ikotun LPG added (TK5 + pump LPG1, 2,500 kg placeholder capacity — confirm).
 - V33: Station Assignments tags use each station's own colours (Ikotun red).
 - V33: cashier dashboard label follows the station (was hard-coded MSO).
+- V33: NewStationWelcome card on CEO + GM dashboards for stations flagged isNew (Mobil Ikotun): red hero, real tank/pump/capacity stats, 3 get-started shortcuts, dismissible.
+
+## V33 addendum — launch celebration (Mobil Ikotun)
+- New `components/executive/LaunchConfetti.jsx`: canvas confetti/streamer rain from the top in Mobil red, white and gold; ends by itself (~7.5s).
+- `NewStationWelcome.jsx`: card, title, stat tiles and steps drop in with springs; confetti plays once per browser session; "Celebrate" button replays; skipped entirely for reduced motion.
