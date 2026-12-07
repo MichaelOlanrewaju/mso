@@ -6,7 +6,7 @@ import FilterTabs from "./FilterTabs"
 import ConversationList from "./ConversationList"
 import { useChatListPrefs } from "../../hooks/useChatListPrefs"
 import { dmConversationId } from "../../hooks/useChat"
-import { STATION_KEYS, getStation } from "../../config/stations"
+import { CONNECTED_KEYS as STATION_KEYS, getStation } from "../../config/stations"
 
 const TABS = [
   { id: "all", label: "All", icon: "bi-collection" },

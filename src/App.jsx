@@ -10,6 +10,7 @@ import { usePriceWatch } from "./hooks/usePriceWatch"
 import { usePushNotifications } from "./hooks/usePushNotifications"
 import PriceChangeAlert from "./components/layout/PriceChangeAlert"
 
+import AppErrorBoundary from "./components/layout/AppErrorBoundary"
 const LandingPage            = lazy(() => import("./pages/LandingPage"))
 const LoginPage              = lazy(() => import("./pages/LoginPage"))
 const SelectStationPage      = lazy(() => import("./pages/SelectStationPage"))
@@ -113,6 +114,7 @@ export default function App() {
       <OfflineBanner />
       <UpdateBanner />
       {isSupervisor && <PriceChangeAlert change={pendingChange} />}
+      <AppErrorBoundary resetKey={pageKey}>
       <Suspense fallback={<RouteLoading />}>
         <PageTransition routeKey={pageKey}>
         <Routes location={location}>
@@ -168,6 +170,7 @@ export default function App() {
         </Routes>
         </PageTransition>
       </Suspense>
+      </AppErrorBoundary>
     </>
   )
 }

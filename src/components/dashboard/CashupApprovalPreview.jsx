@@ -2,6 +2,7 @@ import React from "react"
 import { useRecordsData } from "../../hooks/useRecordsData"
 import { naira } from "../../utils/format"
 import { activeStation } from "../../utils/station"
+import { getStation } from "../../config/stations"
 import CashupRundown from "./CashupRundown"
 
 /**
@@ -45,9 +46,9 @@ export default function CashupApprovalPreview({ date, onApprove, onReject, onClo
         <div className="sticky top-0 flex items-center justify-between border-b border-surface bg-white px-5 py-4">
           <div>
             <div className="text-[15px] font-extrabold text-ink">Review before approving</div>
-            <div className="text-[11.5px] text-ink-4">{date} · {activeStation() === "mrs" ? "M&M" : "MSO"}</div>
+            <div className="text-[11.5px] text-ink-4">{date} · {getStation(activeStation()).short}</div>
           </div>
-          <button type="button" onClick={onClose} className="flex h-8 w-8 items-center justify-center rounded-full text-ink-4 active:bg-surface">
+          <button type="button" aria-label="Close" onClick={onClose} className="flex h-8 w-8 items-center justify-center rounded-full text-ink-4 active:bg-surface">
             <i className="bi bi-x-lg" />
           </button>
         </div>

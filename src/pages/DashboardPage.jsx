@@ -34,7 +34,14 @@ import { useDashboardData } from "../hooks/useDashboardData"
 import { useShortages } from "../hooks/useShortages"
 import { usePendingPayroll } from "../hooks/usePayroll"
 import { usePageTitle } from "../hooks/usePageTitle"
-import { initials, roleLabel } from "../utils/format"
+import { initials, roleLabel, naira, litres } from "../utils/format"
+import ExecutiveHeader from "../components/executive/ExecutiveHeader"
+import PerformanceChart from "../components/executive/PerformanceChart"
+import ApprovalQueue, { approvalCount } from "../components/executive/ApprovalQueue"
+import OilLossOverview from "../components/executive/OilLossOverview"
+import StationSetupNotice from "../components/executive/StationSetupNotice"
+import SectionNav from "../components/executive/SectionNav"
+import { DashboardSection } from "../components/executive/ui"
 /* The station comes from the signed-in user's session, not a build-time env
    var — one deployment serves both MSO and M&M. */
 import { activeStation } from "../utils/station"
@@ -47,9 +54,25 @@ function delay(step) {
   return { animationDelay: `${Math.min(step * 60, 360)}ms` }
 }
 
+const SECTIONS_CEO = [
+  { id: "operations", label: "Operations" },
+  { id: "approvals", label: "Approvals" },
+  { id: "actions", label: "Quick actions" },
+  { id: "performance", label: "Performance" },
+  { id: "oil", label: "Oil loss" },
+  { id: "finance", label: "Finance" },
+]
+
+function scrollToId(id) {
+  const el = document.getElementById(id)
+  if (!el) return
+  const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" })
+}
+
 function DashboardInner() {
   const auth = useAuth({ requireAuth: true })
-  const { status, data, loading, refresh } = useDashboardData(auth.username)
+  const { status, data, loading, refresh, updatedAt } = useDashboardData(auth.username)
   const { shortages, reviewShortage } = useShortages({ all: false })
   const { pending: pendingPayroll, approve: pendingPayrollApprove } = usePendingPayroll(auth.username)
   const { pending: pendingCashups, decide: decideCashup } = useCashupApprovals(auth.username)
@@ -140,6 +163,8 @@ function DashboardInner() {
     (data?.tankLevels || []).some(t => (t.vol || 0) > 0) ||
     Object.keys(data?.pumpMetres || {}).length > 0
 
+  const approvalTotal = approvalCount({ pendingCashups, editRequests, shortages, pendingPayroll })
+
   return (
     <div className="mso-ops-page flex min-h-screen">
       <SafeAreaDebug />
@@ -164,68 +189,67 @@ function DashboardInner() {
         />
 
         <main className="mso-mobile-page-space flex-1 p-3.5 pb-[calc(82px+var(--sab))] md:p-7 md:pb-8">
-          <div className="mso-page-content">
-            <OpsContextStrip area="Command Center" />
-            <div className="enter" style={delay(0)}>
-            </div>
+          <div className="mso-page-content mx-auto w-full max-w-[1320px]">
+            <ExecutiveHeader
+              variant="ceo"
+              name={auth.name || auth.username}
+              roleText={roleLabel(auth.role)}
+              updatedAt={updatedAt}
+              loading={loading}
+              onRefresh={refresh}
+              approvals={approvalTotal}
+              onBell={() => scrollToId("approvals")}
+            />
 
-            {/* Only for people who actually oversee both sites. A single-station
-                user has nothing to switch to, so they never see it. */}
-            <div className="enter" style={delay(0)}>
-              <StationSwitcherCard show={auth.station === "both" || auth.isOwner || auth.role === "ceo" || auth.role === "gm"} />
-            </div>
+            {/* Only for people who oversee both sites. */}
+            <StationSwitcherCard show={auth.station === "both" || auth.isOwner || auth.role === "ceo" || auth.role === "gm"} />
+
 
             {notifPermission === "granted" && (
-              <div className="enter mb-3 flex justify-end" style={delay(0)}>
-                <TestNotificationButton />
-              </div>
+              <div className="mb-3 flex justify-end"><TestNotificationButton /></div>
             )}
 
-            {/* ── The answer first ──────────────────────────────────────
-                An owner opens this at 7am with one question: how did we do,
-                and is anything wrong? Previously they had to scroll past
-                three status pills, a totals card and a section label before
-                reaching a number. Now the takings lead, the day's close-out
-                sits beside them as context, and anything needing a decision
-                is the very next thing on the page — not the fourth. */}
-            <div className="enter mb-5" style={delay(1)}>
-              <DayHero status={status} data={data} />
-            </div>
+            <StationSetupNotice />
 
-            {/* Cash At Hand sits right under the PMS-on-hand hero — both are
-                "what's actually sitting at the station right now" figures,
-                fuel and cash, so they read naturally as a pair. */}
-            <div className="enter mb-5" style={delay(1)}>
-              <CashAtHandCard />
-            </div>
+            <SectionNav items={SECTIONS_CEO} />
 
-            {/* ── Needs attention ───────────────────────────────────────
-                No SectionLabel here — AlertsCard already has its own
-                header that does this better: state-aware (switches to a
-                green "All clear" with a check icon when nothing's
-                pending), not a static label repeating the same words
-                right above it. Confirmed directly: the two were stacking
-                as "Needs your attention / Needs your attention / 3 items
-                waiting on you" — the exact same phrase twice in a row. */}
-            <div className="enter mb-6" style={delay(2)}>
+            <DashboardSection id="operations" title="Today's operations" className="mb-8">
+              <div className="mb-4"><DayHero status={status} data={data} /></div>
+              <div className="mb-4"><CashAtHandCard /></div>
+              {hasMorningReadings && (
+                <div className="mb-4">
+                  <MorningReadingsCard status={status} tankLevels={data?.tankLevels} pumpMetres={data?.pumpMetres} submittedBy={data?.submittedBy} />
+                </div>
+              )}
+              <div className="mb-4"><DipSummaryCard status={status} tanks={data?.tanks?.pms} pmsPrice={data?.pmsPrice} /></div>
+              <AgoCard status={status} ago={data?.tanks?.ago} agoPrice={data?.agoPrice} />
+            </DashboardSection>
+
+            <DashboardSection id="approvals" title="Approvals & alerts" description="Review, approve or send back" className="mb-8">
               <div className="grid grid-cols-1 gap-4">
-                <PayrollApprovalCard
-                  pendingPayroll={pendingPayroll}
-                  onApprove={handleApprovePayroll}
-                  onReject={handleRejectPayroll}
-                />
-                <AlertsCard
-                  tankLevels={data?.tankLevels}
-                  editRequests={editRequests}
-                  onApproveEdit={handleApproveEdit}
-                  onRejectEdit={handleRejectEdit}
-                  shortages={shortages}
-                  onReviewShortage={handleReviewShortage}
-                  pendingPayroll={pendingPayroll}
-                  pendingCashups={pendingCashups}
-                  onApproveCashup={handleApproveCashup}
-                  onRejectCashup={handleRejectCashup}
-                />
+                <PayrollApprovalCard pendingPayroll={pendingPayroll} onApprove={handleApprovePayroll} onReject={handleRejectPayroll} />
+                <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+                  <div className="lg:col-span-4">
+                    <ApprovalQueue
+                      pendingCashups={pendingCashups} editRequests={editRequests} shortages={shortages} pendingPayroll={pendingPayroll}
+                      onReviewCashup={handleApproveCashup} onOpenDetails={() => scrollToId("approvals-alerts")}
+                    />
+                  </div>
+                  <div id="approvals-alerts" className="scroll-mt-[150px] md:scroll-mt-[124px] lg:col-span-8">
+                    <AlertsCard
+                      tankLevels={data?.tankLevels}
+                      editRequests={editRequests}
+                      onApproveEdit={handleApproveEdit}
+                      onRejectEdit={handleRejectEdit}
+                      shortages={shortages}
+                      onReviewShortage={handleReviewShortage}
+                      pendingPayroll={pendingPayroll}
+                      pendingCashups={pendingCashups}
+                      onApproveCashup={handleApproveCashup}
+                      onRejectCashup={handleRejectCashup}
+                    />
+                  </div>
+                </div>
                 <ReviewedCashupsCard
                   reviewed={reviewedCashups}
                   onDisapprove={(date, reason) =>
@@ -242,115 +266,38 @@ function DashboardInner() {
                   }
                 />
               </div>
-            </div>
+            </DashboardSection>
 
-            {/* Quick Actions — deliberately its own full-width section, not
-                squeezed into a narrow side column. Confirmed directly: it
-                was confined to a 4/12 slice next to Alerts, capped at 3
-                columns even on desktop despite having far more space
-                available if given the room. */}
-            <div className="enter mb-6" style={delay(2)}>
+            <DashboardSection id="actions" title="Quick actions" className="mb-8">
               <QuickActionsCard role={auth.role} username={auth.username} />
-            </div>
+            </DashboardSection>
 
-            {/* ── Today's Operations ────────────────────────────────────
-                Previously five separate stops — Morning Readings its own
-                section, then Dip Summary/AGO/Payments in one row, then Tank
-                Levels paired with the sales chart in a different section
-                entirely. All of it answers the same question — what
-                happened today, tank by tank and payment by payment — so it
-                reads as one section now instead of three. Dip Summary and
-                Tank Levels sit side by side deliberately: one is today's
-                transaction (opening/closing/diff), the other is right-now
-                stock as a capacity gauge — different lenses on the same
-                tanks, meant to be read together. */}
-            <div className="enter mb-6" style={delay(2)}>
-              <SectionLabel>Today's operations</SectionLabel>
-              {/* Only this one card is conditional — DayHero already covers
-                  the "waiting on the opening dip" state, so repeating it
-                  here would just say the same sentence twice. The rest of
-                  the section (dip summary, tank levels, AGO, payments)
-                  still renders regardless, same as it always did — each
-                  shows its own empty/loading state rather than the whole
-                  section vanishing until morning readings exist. */}
-              {hasMorningReadings && (
-                <div className="mb-4">
-                  <MorningReadingsCard
-                    status={status}
-                    tankLevels={data?.tankLevels}
-                    pumpMetres={data?.pumpMetres}
-                    submittedBy={data?.submittedBy}
-                  />
-                </div>
-              )}
-              <div className="mb-4">
-                <DipSummaryCard status={status} tanks={data?.tanks?.pms} pmsPrice={data?.pmsPrice} />
+            <DashboardSection id="performance" title="Business performance" description="How sales are trending" className="mb-8">
+              <PerformanceChart status={status} weekly={data?.weekly} />
+              <div className="mt-4"><PeriodTotalsCard /></div>
+            </DashboardSection>
+
+            <DashboardSection id="oil" title="Oil loss intelligence" description="Where stock is going missing, tank by tank" className="mb-8">
+              <OilLossOverview days={7} />
+              <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-12">
+                <div className="lg:col-span-7"><TankLevelsCard status={status} tankLevels={data?.tankLevels} /></div>
+                <div className="lg:col-span-5"><OilCard /></div>
               </div>
-              <div className="mb-4">
-                <TankLevelsCard status={status} tankLevels={data?.tankLevels} />
-              </div>
+            </DashboardSection>
+
+            <DashboardSection id="finance" title="Financial overview" description="Cash, payments and spending" className="mb-8">
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-                <div className="lg:col-span-4">
-                  <AgoCard status={status} ago={data?.tanks?.ago} agoPrice={data?.agoPrice} />
-                </div>
-                <div className="lg:col-span-8">
-                  <PaymentBreakdown status={status} payments={data?.yesterdayPayments} date={data?.yesterdayDate} />
-                </div>
+                <div className="lg:col-span-7"><PaymentBreakdown status={status} payments={data?.yesterdayPayments} date={data?.yesterdayDate} /></div>
+                <div className="lg:col-span-5"><ExpensesCard status={status} expensesTotal={data?.expenses} /></div>
               </div>
-            </div>
+              <div className="mt-4"><TransactionsCard status={status} transactions={data?.recentTransactions} /></div>
+            </DashboardSection>
 
-            {/* ── Trends ─────────────────────────────────────────────────
-                Period totals and the sales chart both answer "how are we
-                doing over time," rather than a single day — grouped
-                together now instead of Period Totals standing alone above
-                Needs Attention and the trend chart sitting two sections
-                further down next to Tank Levels. Stacked full-width
-                rather than side by side — the trend chart plots 7 days ×
-                2 products, 14 bars needing real horizontal room, and a
-                7/12-column slot left them too compressed to read
-                comfortably, same issue as the dip summary table earlier. */}
-            <div className="enter mb-6" style={delay(3)}>
-              <SectionLabel>Trends</SectionLabel>
-              <div className="mb-4">
-                <PeriodTotalsCard />
-              </div>
-              <SalesTrendCard
-                status={status}
-                weekly={data?.weekly}
-                pmsRevenue={data?.pmsRevenue}
-                agoRevenue={data?.agoRevenue}
-              />
-            </div>
-
-            {/* ── Activity & Costs ──────────────────────────────────────
-                Oil previously got a full top-level section to itself, for
-                one card — every other section this size had two or three.
-                It's genuinely a cost/activity line like Expenses, so it
-                folds in here instead of standing alone. */}
-            <div className="enter mb-6" style={delay(4)}>
-              <SectionLabel>Activity &amp; costs</SectionLabel>
-              <div className="mb-4 grid grid-cols-1 gap-4 lg:grid-cols-12">
-                <div className="lg:col-span-8">
-                  <TransactionsCard status={status} transactions={data?.recentTransactions} />
-                </div>
-                <div className="lg:col-span-4">
-                  <ExpensesCard status={status} expensesTotal={data?.expenses} />
-                </div>
-              </div>
-              <OilCard />
-            </div>
-
-            {/* ── Settings ───────────────────────────────────────────────
-                Previously two bare cards floating between Cash At Hand and
-                Morning Readings, with no label and no explanation —
-                interrupting the day's data with configuration toggles.
-                Given a proper, clearly-labeled home at the end instead. */}
-            <div className="enter" style={delay(5)}>
-              <SectionLabel>Settings</SectionLabel>
+            <DashboardSection title="Settings">
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                 <DischargeEditToggleCard role={auth.role} username={auth.username} />
               </div>
-            </div>
+            </DashboardSection>
           </div>
         </main>
       </div>

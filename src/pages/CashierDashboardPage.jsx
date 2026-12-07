@@ -81,7 +81,7 @@ function CashierInner() {
           </div>
           <div>
             <div className="text-[15px] font-extrabold text-ink">{auth.name || auth.username}</div>
-            <div className="text-[10px] text-ink-4">Cashier · MSO</div>
+            <div className="text-[10px] text-ink-4">Cashier · {getStation(activeStation()).short}</div>
           </div>
         </div>
         <div className="flex items-center gap-2">

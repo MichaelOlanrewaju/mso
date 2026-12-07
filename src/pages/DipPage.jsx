@@ -21,6 +21,7 @@ import { useSettings } from "../hooks/useSettings"
 import { tanksFor, getStation } from "../config/stations"
 import { activeStation } from "../utils/station"
 import { usePrices } from "../hooks/usePrices"
+import StationNotSetUp from "../components/ui/StationNotSetUp"
 import { usePageTitle } from "../hooks/usePageTitle"
 
 function todayISO() {
@@ -584,7 +585,7 @@ function DipInner() {
 export default function DipPage() {
   return (
     <ToastProvider>
-      <DipInner />
+      {tanksFor(activeStation()).length === 0 ? <StationNotSetUp what="Tanks" /> : <DipInner />}
     </ToastProvider>
   )
 }

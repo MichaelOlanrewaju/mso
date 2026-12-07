@@ -9,7 +9,7 @@ import { useAuth, dashboardPathFor } from "../hooks/useAuth"
 import { usePageTitle } from "../hooks/usePageTitle"
 import { useBankDeposits, useBankDepositApprovals, canLogBankDeposit, canViewBankDeposits } from "../hooks/useBankDeposits"
 import { getStation } from "../config/stations"
-import { STATION_KEYS } from "../config/stations"
+import { CONNECTED_KEYS as STATION_KEYS } from "../config/stations"
 import { naira, initials, roleLabel } from "../utils/format"
 
 function todayISO() {

@@ -102,36 +102,65 @@ export const STATIONS = {
     ],
   },
 
-  msoo: {
-    key: "msoo",
-    /* A brand new, third station — takes over the "MSO" name and the
-       original navy/cyan colors, since this is the one genuinely
-       branded MSO. Confirmed directly: not built out yet — no real
-       tank/pump setup or backend sheet exists for it. comingSoon
-       gates it to a placeholder screen wherever it's selected, rather
-       than a broken or empty dashboard. */
-    name: "MSO Limpid",
-    legalName: "MSO Limpid Co. Ltd",
-    short: "MSO",
-    comingSoon: true,
+  mik: {
+    key: "mik",
+    /* Mobil Ikotun — Igando Road. A third Mobil-branded site. Its colour is the
+       red of the Mobil wordmark, so it reads as its own station next to Mobil
+       Idowu Egba (blue) and M&M (wine and gold).
+
+       `connected: false` means the front end is built and selectable, but there
+       is no backend workbook for it yet. Anything that talks to the Apps Script
+       API for this station is stopped in utils/stationFetchGuard.js, because the
+       backend turns any unknown station key into "mso" and would otherwise write
+       Ikotun's entries into Mobil Idowu Egba's books. Flip this to true once its
+       workbook exists and the backend knows the key.
+
+       Tanks and pumps are filled in below. */
+    name: "Mobil Ikotun",
+    legalName: "Mobil Ikotun – Igando Road",
+    short: "Ikotun",
+    switchLabel: "Mobil Ikotun",
+    address: "Igando Road · Lagos",
+    connected: false,
     theme: {
-      primary: "#130656",   // navy
-      accent: "#179DD0",    // cyan
-      primaryDark: "#0D0440",
-      accentDark: "#1188B5",
-      accentLight: "#EAF6FC",
-      primaryLight: "#E9E7F5",
-      gradient: "linear-gradient(135deg,#130656 0%,#1a0875 52%,#179DD0 175%)",
-      gradientBtn: "linear-gradient(135deg,#130656,#179DD0)",
+      primary: "#7A0F1A",    // deep Mobil red
+      accent: "#ED1B2E",     // Mobil red — the dominant colour
+      primaryDark: "#560A12",
+      accentDark: "#C4111F",
+      accentLight: "#FDECEE",
+      primaryLight: "#FBE4E7",
+      gradient: "linear-gradient(135deg,#7A0F1A 0%,#560A12 100%)",
+      gradientBtn: "linear-gradient(135deg,#7A0F1A,#ED1B2E)",
     },
-    // Not built out yet — deliberately empty until the real tank/pump
-    // setup is provided.
-    tanks: [],
-    pumps: [],
+    /* Allocation supplied by the CEO, 7 Dec 2026. Tanks are numbered TK1..TK3 to match the other
+       stations' naming. Products inferred from the pump names: TK1 and TK2 sell PMS, TK3 sells AGO
+       through pump P1's diesel nozzle (same arrangement as M&M's TK4). LPG: tank TK5 + pump LPG1, numbered
+       like the other two stations. Its 2,500 kg capacity is the same as theirs and is a PLACEHOLDER until the
+       real figure is confirmed — change `cap` here and in Code.gs STATION_CONFIG.mik. */
+    tanks: [
+      { id: "TK1", product: "PMS", cap: 45500, pumps: ["P3", "P4"] },
+      { id: "TK2", product: "PMS", cap: 46000, pumps: ["P1", "P2", "P5"] },
+      { id: "TK3", product: "AGO", cap: 44500, pumps: ["P1"] },
+      { id: "TK5", product: "LPG", cap: 2500, unit: "KG", pumps: ["LPG1"] },
+    ],
+    pumps: [
+      { id: "P1", tank: "TK2", product: "PMS" },
+      { id: "P2", tank: "TK2", product: "PMS" },
+      { id: "P3", tank: "TK1", product: "PMS" },
+      { id: "P4", tank: "TK1", product: "PMS" },
+      { id: "P5", tank: "TK2", product: "PMS" },
+      { id: "P1_AGO", pumpId: "P1", tank: "TK3", product: "AGO" },
+      { id: "LPG1", tank: "TK5", product: "LPG", unit: "KG" },
+    ],
   },
 }
 
 export const STATION_KEYS = Object.keys(STATIONS)
+
+/* Stations that have a backend workbook. Anything that reads or writes real
+   records (chat, bank deposits, assignments, comparisons) lists these. */
+export const CONNECTED_KEYS = STATION_KEYS.filter(k => STATIONS[k].connected !== false)
+export const isConnected = key => STATIONS[String(key || "").toLowerCase()]?.connected !== false
 
 export function getStation(key) {
   return STATIONS[String(key || "").toLowerCase()] || STATIONS.mso

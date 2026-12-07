@@ -4,23 +4,19 @@ import SafeAreaDebug from "../components/ui/SafeAreaDebug"
 import { useAuth, dashboardPathFor } from "../hooks/useAuth"
 import { usePageTitle } from "../hooks/usePageTitle"
 import { useStationAssignment } from "../hooks/useStationAssignment"
-import { getStation, STATION_KEYS } from "../config/stations"
+import { getStation, CONNECTED_KEYS as STATION_KEYS } from "../config/stations"
 
 /* Small station chip, coloured from that station's own palette so MSO and M&M
    are distinguishable at a glance. */
 function StationTag({ station }) {
   const s = getStation(station)
-  const isMso = station === "mso"
   return (
     <span
       className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-[3px] text-[10.5px] font-bold"
-      style={{
-        background: isMso ? "#EEF0FB" : "#F5EBEF",
-        color: isMso ? "#130656" : "#5f1f33",
-      }}
+      style={{ background: s.theme.primaryLight, color: s.theme.primary }}
     >
-      <span className="h-1.5 w-1.5 rounded-full" style={{ background: isMso ? "#179DD0" : "#eaaa18" }} />
-      {s.short}
+      <span className="h-1.5 w-1.5 rounded-full" style={{ background: s.theme.accent }} />
+      {s.switchLabel || s.short}
     </span>
   )
 }
@@ -107,7 +103,7 @@ export default function StationAssignmentPage() {
                       className={`px-3 py-2 text-[11px] font-bold transition-colors ${
                         active ? "text-white" : "bg-white text-ink-3 hover:bg-surface disabled:opacity-50"
                       }`}
-                      style={active ? { background: key === "mso" ? "#130656" : "#5f1f33" } : undefined}
+                      style={active ? { background: getStation(key).theme.primary } : undefined}
                     >
                       {busy && !active ? "…" : st.short}
                     </button>

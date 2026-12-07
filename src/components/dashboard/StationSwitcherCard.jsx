@@ -40,52 +40,36 @@ export default function StationSwitcherCard({ show = true }) {
   }
 
   return (
-    <div className="mb-4 overflow-hidden rounded-panel border border-border bg-white shadow-card">
-      <div className="flex items-center justify-between px-4 pb-2 pt-3">
-        <span className="text-[10px] font-bold uppercase tracking-[1.1px] text-ink-4">Viewing station</span>
-        <button
-          type="button"
-          onClick={() => navigate("/select")}
-          className="text-[10.5px] font-bold text-ink-4 hover:text-ink-2"
-        >
-          All stations <i className="bi bi-chevron-right text-[8px]" />
-        </button>
-      </div>
-
-      <div className="grid grid-cols-2 gap-2 px-3 pb-3">
-        {STATION_KEYS.filter(key => !getStation(key).comingSoon).map(key => {
+    <div className="mb-4 flex items-center gap-2 rounded-panel border border-border bg-white p-1.5 shadow-card">
+      <div role="group" aria-label="Switch station" className="grid min-w-0 flex-1 grid-cols-3 gap-1.5">
+        {STATION_KEYS.map(key => {
           const st = getStation(key)
           const active = key === current
-          const accent = st.theme.accent
-          const base = st.theme.primary
           return (
             <button
               key={key}
               type="button"
               onClick={() => switchTo(key)}
               aria-current={active ? "true" : undefined}
-              className={`flex items-center gap-2.5 rounded-[12px] border px-3 py-2.5 text-left transition-all duration-150 ${
-                active ? "text-white" : "border-border bg-white hover:bg-surface active:scale-[0.98]"
+              className={`flex min-w-0 items-center justify-center gap-1.5 rounded-[10px] px-2 py-2 text-[12px] font-extrabold transition-all duration-150 ${
+                active ? "text-white" : "text-ink-3 hover:bg-surface active:scale-[0.98]"
               }`}
-              style={active ? { background: base, borderColor: base } : undefined}
+              style={active ? { background: st.theme.primary } : undefined}
             >
-              <span
-                className="h-2 w-2 flex-shrink-0 rounded-full"
-                style={{ background: active ? accent : "#CBD5E1" }}
-              />
-              <span className="min-w-0 flex-1">
-                <span className={`block truncate text-[12.5px] font-extrabold ${active ? "text-white" : "text-ink"}`}>
-                  {st.short}
-                </span>
-                <span className={`block truncate text-[9.5px] ${active ? "text-white/60" : "text-ink-4"}`}>
-                  {active ? "Currently viewing" : "Tap to switch"}
-                </span>
-              </span>
-              {active && <i className="bi bi-check-lg flex-shrink-0 text-[13px] text-white/80" />}
+              <span className="h-1.5 w-1.5 flex-shrink-0 rounded-full" style={{ background: active ? st.theme.accent : "#CBD5E1" }} />
+              <span className="truncate">{st.switchLabel || st.short}</span>
             </button>
           )
         })}
       </div>
+      <button
+        type="button"
+        onClick={() => navigate("/select")}
+        aria-label="All stations"
+        className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-[10px] text-[14px] text-ink-4 hover:bg-surface hover:text-ink-2"
+      >
+        <i className="bi bi-grid-3x3-gap" />
+      </button>
     </div>
   )
 }

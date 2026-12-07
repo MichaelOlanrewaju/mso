@@ -21,6 +21,7 @@ import { clearPendingCutover } from "../hooks/usePriceWatch"
 import { useSalesEntry } from "../hooks/useSalesEntry"
 import { useAttendants } from "../hooks/useAttendants"
 import { useSettings } from "../hooks/useSettings"
+import StationNotSetUp from "../components/ui/StationNotSetUp"
 import { usePageTitle } from "../hooks/usePageTitle"
 /* Tanks and pumps are per-station now — M&M has no TK3, and its pumps map
    to different tanks. Reading a shared config that assumed MSO's layout would
@@ -581,7 +582,7 @@ function SalesInner() {
 export default function SalesPage() {
   return (
     <ToastProvider>
-      <SalesInner />
+      {pumpsFor(activeStation()).length === 0 ? <StationNotSetUp what="Pumps" /> : <SalesInner />}
     </ToastProvider>
   )
 }

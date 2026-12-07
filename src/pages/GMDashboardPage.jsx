@@ -29,7 +29,16 @@ import { useDashboardData } from "../hooks/useDashboardData"
 import { useShortages } from "../hooks/useShortages"
 import { usePendingPayroll } from "../hooks/usePayroll"
 import { usePageTitle } from "../hooks/usePageTitle"
-import { initials, roleLabel } from "../utils/format"
+import { initials, roleLabel, naira } from "../utils/format"
+import ExecutiveHeader from "../components/executive/ExecutiveHeader"
+import ExecutiveKpiCard from "../components/executive/ExecutiveKpiCard"
+import PerformanceChart from "../components/executive/PerformanceChart"
+import ApprovalQueue, { approvalCount } from "../components/executive/ApprovalQueue"
+import OilLossOverview from "../components/executive/OilLossOverview"
+import StationSetupNotice from "../components/executive/StationSetupNotice"
+import SectionNav from "../components/executive/SectionNav"
+import { DashboardSection } from "../components/executive/ui"
+import { Stagger } from "../components/motion"
 /* The station comes from the signed-in user's session, not a build-time env
    var — one deployment serves both MSO and M&M. */
 import { activeStation } from "../utils/station"
@@ -40,11 +49,27 @@ function delay(step) {
   return { animationDelay: `${Math.min(step * 60, 360)}ms` }
 }
 
+const SECTIONS_GM = [
+  { id: "gm-today", label: "Today" },
+  { id: "gm-approvals", label: "Approvals" },
+  { id: "gm-actions", label: "Actions" },
+  { id: "gm-oil", label: "Oil & stock" },
+  { id: "gm-performance", label: "Performance" },
+  { id: "gm-activity", label: "Activity" },
+]
+
+function scrollToId(id) {
+  const el = document.getElementById(id)
+  if (!el) return
+  const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" })
+}
+
 function GMInner() {
   const auth = useAuth({ requireAuth: true, stationFilter: "mso" })
   const { notifPermission, requestNotifications } = usePWA()
   useLiveNotifications({ enabled: notifPermission === "granted", username: auth.username })
-  const { status, data, loading, refresh } = useDashboardData(auth.username)
+  const { status, data, loading, refresh, updatedAt } = useDashboardData(auth.username)
   const { requests: editRequests, review } = useEditRequests(auth.username)
   const { pending: pendingCashups, decide: decideCashup } = useCashupApprovals(auth.username)
   const { shortages, reviewShortage } = useShortages({ all: false })
@@ -115,6 +140,15 @@ function GMInner() {
     (data?.tankLevels || []).some(t => (t.vol || 0) > 0) ||
     Object.keys(data?.pumpMetres || {}).length > 0
 
+  const approvalTotal = approvalCount({ pendingCashups, editRequests, shortages, pendingPayroll })
+  const hasDay = status === "ready" && data
+  const kpiLoading = status === "loading" || status === "idle"
+  const totalSpark = data?.weekly?.days?.length > 1
+    ? data.weekly.days.map((_, i) => (data.weekly.pms[i] || 0) + (data.weekly.ago[i] || 0))
+    : null
+  /* Same rule the existing alert uses: a PMS tank at or below 10%. */
+  const lowTanks = (data?.tankLevels || []).filter(t => t.product === "PMS" && t.cap > 0 && Math.round((t.vol / t.cap) * 100) <= 10)
+
   return (
     <div className="mso-ops-page flex min-h-screen">
       <SafeAreaDebug />
@@ -140,141 +174,119 @@ function GMInner() {
           title="GM Dashboard"
         />
 
-        <div className="flex-1 p-3.5 pb-[100px] md:p-6 md:pb-6">
-          <div className="mx-auto w-full max-w-[1400px]">
-            <OpsContextStrip area="Management Command Center" step="GM view" />
-            {/* Only for people who oversee both sites — a GM tied to one station
-                has nothing to switch to and never sees this. */}
-            <div className="enter" style={delay(0)}>
-              <StationSwitcherCard show={auth.station === "both" || auth.role === "gm" || auth.role === "owner" || auth.role === "ceo"} />
-            </div>
+        <div className="flex-1 p-3.5 pb-[100px] md:p-7 md:pb-8">
+          <div className="mx-auto w-full max-w-[1320px]">
+            <ExecutiveHeader
+              variant="gm"
+              name={auth.name || auth.username}
+              roleText={roleLabel(auth.role)}
+              updatedAt={updatedAt}
+              loading={loading}
+              onRefresh={refresh}
+              approvals={approvalTotal}
+              onBell={() => scrollToId("gm-approvals")}
+            />
+
+            {/* Only for people who oversee both sites. */}
+            <StationSwitcherCard show={auth.station === "both" || auth.role === "gm" || auth.role === "owner" || auth.role === "ceo"} />
+
 
             {notifPermission === "granted" && (
-              <div className="enter mb-3 flex justify-end" style={delay(0)}>
-                <TestNotificationButton />
-              </div>
+              <div className="mb-3 flex justify-end"><TestNotificationButton /></div>
             )}
 
-            {/* Same hierarchy as the owner dashboard: the number first, the
-                day's close-out beside it, then anything needing a decision.
-                The GM's job is running the day, so what changes here is what
-                they can ACT on — payroll stays read-only (owner approves it),
-                and every other approval is theirs. */}
-            <div className="enter mb-5" style={delay(1)}>
-              <DayHero status={status} data={data} />
-            </div>
-
-            {/* Cash At Hand sits right under the PMS-on-hand hero — both are
-                "what's actually sitting at the station right now" figures,
-                fuel and cash, read together as a pair. This card existed
-                on the CEO dashboard but was never actually added here. */}
-            <div className="enter mb-3" style={delay(1)}>
-              <CashAtHandCard />
-            </div>
-
             {notifPermission === "default" && (
-              <div className="enter mb-5 flex items-center gap-3 rounded-panel border border-cyan/20 bg-cyan-light px-4 py-3.5" style={delay(2)}>
-                <i className="bi bi-bell-fill text-[18px] text-cyan-dark" />
+              <div className="mb-5 flex items-center gap-3 rounded-panel border border-brand-accent/30 bg-brand-accent-light px-4 py-3.5">
+                <i className="bi bi-bell-fill text-[18px] text-brand" />
                 <div className="flex-1">
                   <div className="text-[12.5px] font-bold text-ink">Get notified for pending approvals</div>
-                  <div className="text-[11px] text-ink-4">While this dashboard is open, you'll get an alert the moment something needs your review.</div>
+                  <div className="text-[11px] text-ink-3">While this dashboard is open, you'll get an alert the moment something needs your review.</div>
                 </div>
                 <button type="button" onClick={requestNotifications}
-                  className="flex-shrink-0 rounded-[9px] px-3.5 py-2 text-[12px] font-bold text-white transition-all hover:brightness-110 active:scale-95"
+                  className="min-h-[40px] flex-shrink-0 rounded-[10px] px-4 text-[12px] font-bold text-white transition-all hover:brightness-110 active:scale-95"
                   style={{ background: "var(--brand-gradient-btn)" }}>
                   Enable
                 </button>
               </div>
             )}
 
-            {/* Hidden entirely until the morning readings exist. DayHero already
-                covers the "waiting on the opening dip" state; saying it again on a
-                stacked card underneath was just the same sentence twice. */}
-            {hasMorningReadings && (
-              <div className="enter mb-5" style={delay(2)}>
-                <SectionLabel>This morning</SectionLabel>
-                <MorningReadingsCard
-                  status={status}
-                  tankLevels={data?.tankLevels}
-                  pumpMetres={data?.pumpMetres}
-                  submittedBy={data?.submittedBy}
-                />
-              </div>
-            )}
+            <StationSetupNotice />
 
-            <div className="enter mb-5" style={delay(2)}>
-              <SectionLabel>Period totals</SectionLabel>
-              <PeriodTotalsCard />
+            <SectionNav items={SECTIONS_GM} />
+
+            {/* ── Today first: the day's close-out and the numbers that move it ── */}
+            <div id="gm-today" className="mb-8 scroll-mt-[150px] md:scroll-mt-[124px]">
+              <div className="mb-4"><DayHero status={status} data={data} /></div>
+              <Stagger className="grid grid-cols-2 gap-3 md:grid-cols-4">
+                <ExecutiveKpiCard icon="bi-currency-exchange" label="Today's sales" loading={kpiLoading} value={hasDay ? naira(data.grandTotal) : "—"} sub={hasDay ? (data.live ? "Today, so far" : "Latest recorded day") : "Awaiting readings"} delta={hasDay ? data.totalChange : null} spark={hasDay ? totalSpark : null} />
+                <ExecutiveKpiCard icon="bi-bank" label="Cash to bank" loading={kpiLoading} value={hasDay ? naira(data.cashToBank) : "—"} sub={hasDay && data.expenses ? `${naira(data.expenses)} expenses` : "After expenses"} tone="good" />
+                <ExecutiveKpiCard icon="bi-droplet-half" label="Tanks low" loading={kpiLoading} value={String(lowTanks.length)} sub={lowTanks.length ? lowTanks.map(t => t.id).join(", ") : "All tanks above 10%"} tone={lowTanks.length ? "bad" : "good"} onClick={() => scrollToId("gm-oil")} />
+                <ExecutiveKpiCard icon="bi-check2-square" label="Pending actions" value={String(approvalTotal)} sub={approvalTotal ? "Waiting for review" : "All clear"} tone={approvalTotal ? "warn" : "good"} onClick={() => scrollToId("gm-approvals")} />
+              </Stagger>
+              <div className="mt-4"><CashAtHandCard /></div>
             </div>
 
-            <div className="enter mb-5" style={delay(3)}>
-              <SectionLabel>Needs your attention</SectionLabel>
-              <AlertsCard
-                tankLevels={data?.tankLevels}
-                editRequests={editRequests}
-                onApproveEdit={handleApprove}
-                onRejectEdit={handleReject}
-                shortages={shortages}
-                onReviewShortage={handleReviewShortage}
-                pendingPayroll={pendingPayroll}
-                payrollReadOnly
-                pendingCashups={pendingCashups}
-                onApproveCashup={handleApproveCashup}
-                onRejectCashup={handleRejectCashup}
-              />
-            </div>
-
-            {/* Quick Actions — its own full-width section, not squeezed into
-                a narrow side column. Confirmed directly: was confined to
-                4/12 next to Alerts, capped at 3 columns even on desktop
-                despite far more space being available. */}
-            <div className="enter mb-5" style={delay(3)}>
-              <QuickActionsCard role={auth.role} username={auth.username} />
-            </div>
-
-
-            <div className="enter mb-5" style={delay(3)}>
-              <SectionLabel>Tanks &amp; payments</SectionLabel>
-              <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-                <div className="lg:col-span-5">
-                  <DipSummaryCard status={status} tanks={data?.tanks?.pms} pmsPrice={data?.pmsPrice} />
-                </div>
-                <div className="lg:col-span-3">
-                  <AgoCard status={status} ago={data?.tanks?.ago} agoPrice={data?.agoPrice} />
-                </div>
-                <div className="lg:col-span-4">
-                  <PaymentBreakdown status={status} payments={data?.yesterdayPayments} date={data?.yesterdayDate} />
-                </div>
-              </div>
-            </div>
-
-            <div className="enter mb-5" style={delay(4)}>
-              <SectionLabel>Stock &amp; sales trend</SectionLabel>
+            {/* ── Approvals and anything needing action ── */}
+            <DashboardSection id="gm-approvals" title="Approvals & pending actions" description="Review cash-ups, edit requests and shortages" className="mb-8">
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
                 <div className="lg:col-span-4">
-                  <TankLevelsCard status={status} tankLevels={data?.tankLevels} />
+                  <ApprovalQueue
+                    pendingCashups={pendingCashups} editRequests={editRequests} shortages={shortages} pendingPayroll={pendingPayroll} payrollReadOnly
+                    onReviewCashup={handleApproveCashup} onOpenDetails={() => scrollToId("gm-alerts")}
+                  />
                 </div>
-                <div className="lg:col-span-8">
-                  <SalesTrendCard
-                    status={status}
-                    weekly={data?.weekly}
-                    pmsRevenue={data?.pmsRevenue}
-                    agoRevenue={data?.agoRevenue}
+                <div id="gm-alerts" className="scroll-mt-[150px] md:scroll-mt-[124px] lg:col-span-8">
+                  <AlertsCard
+                    tankLevels={data?.tankLevels}
+                    editRequests={editRequests}
+                    onApproveEdit={handleApprove}
+                    onRejectEdit={handleReject}
+                    shortages={shortages}
+                    onReviewShortage={handleReviewShortage}
+                    pendingPayroll={pendingPayroll}
+                    payrollReadOnly
+                    pendingCashups={pendingCashups}
+                    onApproveCashup={handleApproveCashup}
+                    onRejectCashup={handleRejectCashup}
                   />
                 </div>
               </div>
-            </div>
+            </DashboardSection>
 
-            <div className="enter mb-5" style={delay(5)}>
-              <SectionLabel>Oil</SectionLabel>
-              <OilCard />
-            </div>
+            <DashboardSection id="gm-actions" title="Quick actions" className="mb-8">
+              <QuickActionsCard role={auth.role} username={auth.username} />
+            </DashboardSection>
 
+            {/* ── Oil & stock ── */}
+            <DashboardSection id="gm-oil" title="Oil & stock monitoring" description="Tank levels, dips and loss against sales" className="mb-8">
+              {hasMorningReadings && (
+                <div className="mb-4">
+                  <MorningReadingsCard status={status} tankLevels={data?.tankLevels} pumpMetres={data?.pumpMetres} submittedBy={data?.submittedBy} />
+                </div>
+              )}
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+                <div className="lg:col-span-5"><TankLevelsCard status={status} tankLevels={data?.tankLevels} /></div>
+                <div className="lg:col-span-7"><OilLossOverview days={7} compact /></div>
+              </div>
+              <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-12">
+                <div className="lg:col-span-8"><DipSummaryCard status={status} tanks={data?.tanks?.pms} pmsPrice={data?.pmsPrice} /></div>
+                <div className="lg:col-span-4"><AgoCard status={status} ago={data?.tanks?.ago} agoPrice={data?.agoPrice} /></div>
+              </div>
+              <div className="mt-4"><OilCard /></div>
+            </DashboardSection>
 
-            <div className="enter" style={delay(6)}>
-              <SectionLabel>Recent transactions</SectionLabel>
+            {/* ── Performance ── */}
+            <DashboardSection id="gm-performance" title="Performance" description="Sales trend, payments and period totals" className="mb-8">
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+                <div className="lg:col-span-8"><PerformanceChart status={status} weekly={data?.weekly} /></div>
+                <div className="lg:col-span-4"><PaymentBreakdown status={status} payments={data?.yesterdayPayments} date={data?.yesterdayDate} /></div>
+              </div>
+              <div className="mt-4"><PeriodTotalsCard /></div>
+            </DashboardSection>
+
+            <DashboardSection id="gm-activity" title="Recent transactions" className="mb-2">
               <TransactionsCard status={status} transactions={data?.recentTransactions} />
-            </div>
+            </DashboardSection>
           </div>
         </div>
       </div>

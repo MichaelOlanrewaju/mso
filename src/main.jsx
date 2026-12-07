@@ -6,6 +6,13 @@ import "./styles/global.css"
 import App from "./App"
 import { ToastProvider } from "./components/layout/ToastProvider"
 import { MotionRoot } from "./components/motion"
+import { reloadOnceForNewBuild } from "./components/layout/AppErrorBoundary"
+import { installStationFetchGuard, syncConnectedStations } from "./utils/stationFetchGuard"
+
+installStationFetchGuard()
+
+/* A page file that no longer exists after an update: reload once to pick up the new build. */
+window.addEventListener("vite:preloadError", e => { e.preventDefault(); reloadOnceForNewBuild() })
 
 /* ── Service Worker Registration ──────────────────────────
    The production service worker must NOT run during `vite dev`. A dev server
@@ -116,17 +123,20 @@ function dismissSplash() {
   }, wait)
 }
 
-ReactDOM.createRoot(document.getElementById("root")).render(
-  <React.StrictMode>
-    <BrowserRouter>
-      <MotionRoot>
-        <ToastProvider>
-          <App />
-        </ToastProvider>
-      </MotionRoot>
-    </BrowserRouter>
-  </React.StrictMode>
-)
+/* Find out which stations are connected before the first screen is drawn (max ~2.5s). */
+syncConnectedStations().finally(() => {
+  ReactDOM.createRoot(document.getElementById("root")).render(
+    <React.StrictMode>
+      <BrowserRouter>
+        <MotionRoot>
+          <ToastProvider>
+            <App />
+          </ToastProvider>
+        </MotionRoot>
+      </BrowserRouter>
+    </React.StrictMode>
+  )
+})
 
 /* Give the first paint a beat, then dismiss the splash */
 if (document.readyState === "complete") requestAnimationFrame(dismissSplash)

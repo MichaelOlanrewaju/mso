@@ -124,3 +124,37 @@ In a network-enabled environment, run `npm install` followed by `npm run build`,
 ## V29 — Full rundown before approval
 - New components/dashboard/CashupRundown.jsx used by CashupApprovalPreview (dashboard/GM) and ApprovalPreviewModal (alert card): fuel sales, per-pump litres, tanks, all payment channels + variance, LPG/lube, each expense, excess, cash-to-bank workings, proof photos, remarks, and a "Check before approving" box (shortage, to-bank mismatch, no pump data, expense total mismatch, duplicate expense).
 - SummaryPage now exports tankRows/pumpRows/liveFuelData/liveMarginByTank/reconciliationFor (shared so numbers match the Summary).
+
+## V30 — Executive dashboards (CEO + GM redesign, frontend only)
+- New src/components/executive/: ExecutiveHeader, ExecutiveKpiCard, PerformanceChart, ApprovalQueue, OilLossOverview, StationComparison, SectionNav, ui (Panel, DashboardSection, EmptyState, LoadingBlock, Pill).
+- New read-only hooks (existing endpoints, no API change): useVarianceSummary (getVariance), useStationSnapshots (getDashboard per live station).
+- DashboardPage (CEO/Owner) = command centre: KPI band, performance + approvals queue, station comparison, oil-loss monitor, finance, approvals & alerts (unchanged behaviour), operations.
+- GMDashboardPage = operations centre: today/close-out first, pending actions, oil & stock, performance.
+- All colours come from the station theme variables (Mobil blue, M&M wine/gold, MSO navy/cyan). Motion uses the existing framer-motion helpers and respects reduced-motion.
+- Untouched vs V29: utils/, config/, useAuth, useDashboardData, useApprovals, all backend/API code. Code.gs unchanged.
+
+## V31
+- CEO dashboard: Overview KPI band removed. Order is now Operations → Approvals (payroll, queue, alerts, reviewed cash-ups) → Quick actions → Performance → Stations → Oil loss → Finance → Settings. Section nav and bell follow the same order.
+- Select station page simplified: welcome line, "Choose a station", Mobil and M&M cards (name, location, yesterday's sales), a quiet MSO Limpid coming-soon card, Sign out. Removed clock pill, snapshot tiles, pump/fuel lines, long copy, phase footer. selectStation logic unchanged.
+- V31 select page: station cards keep live badge, address, yesterday's revenue, PMS/AGO/LPG and pumps, in a tidier layout.
+- V31: Cash at hand moved directly under the PMS on hand day card; Station comparison section removed from CEO dashboard.
+- V31: station switcher is now a slim pill toggle (Mobil | M&M) with 'All stations' link; Operations subtitle removed.
+- V31: station switcher left as the original 'Viewing station' card, below the header.
+
+## V32 — Mobil Ikotun (Igando Road)
+- New third station, key `mik`, replaces the old `msoo` placeholder. Mobil red (#ED1B2E accent, #7A0F1A deep). Selectable on the select page and the Viewing-station switcher; every page opens (43/43 checked, no errors). Tanks and pumps empty until allocation is provided (config/stations.js `mik`).
+- `connected: false` + utils/stationFetchGuard.js: the backend maps unknown stations to `mso`, so requests carrying station=mik are stopped in the browser (they would otherwise read/write Mobil Idowu Egba's sheet). Flip `connected` to true when its workbook and backend key exist.
+- Dip and Sales show a "not set up yet" screen while there are no tanks/pumps. CEO/GM dashboards show a setup notice.
+- Chat, bank deposits and station assignment list only connected stations.
+- BACKEND STILL NEEDED: new workbook, SHEET_ID for `mik`, getSheet/_resolveSheetId/_memo* handling `mik`, users with station `mik`.
+- V32: AppErrorBoundary around all routes + one-time auto reload on stale-build (missing page file) errors; fixes random white screens.
+- V32: station switcher compacted to one row of three chips + grid icon for All stations.
+- V32: Mobil Ikotun tanks/pumps added (TK1 PMS 45,500 L: P3,P4; TK2 PMS 46,000 L: P1,P2,P5; TK3 AGO 44,500 L: P1 AGO). Still connected:false until backend workbook exists.
+
+## V33 — Mobil Ikotun backend
+- Code.gs: station 'mik' added (stationList_, _normStation, STATION_CONFIG, sheet lookup via Script Property SHEET_ID_MIK, reminders, backups, ping, station summary). With no SHEET_ID_MIK it behaves exactly as with two stations.
+- MobilIkotunSetup.gs: dry-run-first workbook creation. MOBIL_IKOTUN_GO_LIVE.md: steps.
+- Front end: stationFetchGuard asks backend ping for connected stations; the Ikotun block lifts automatically. Select page shows Ikotun stats when connected.
+- V33: Mobil Ikotun LPG added (TK5 + pump LPG1, 2,500 kg placeholder capacity — confirm).
+- V33: Station Assignments tags use each station's own colours (Ikotun red).
+- V33: cashier dashboard label follows the station (was hard-coded MSO).
