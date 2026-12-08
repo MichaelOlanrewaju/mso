@@ -167,3 +167,4 @@ In a network-enabled environment, run `npm install` followed by `npm run build`,
 - Mobil Ikotun colour changed from red to brand blue #00A3F0 (primary #0079B5, gradients, welcome card, confetti, select page).
 - Mobil Ikotun base tone moved to deep teal-blue #00758C (accent stays #00A3F0) so it's distinct from Mobil's navy.
 - Fix: slow first backend ping no longer leaves Mobil Ikotun blocked (guard waits for the real answer); welcome card 'Get started' steps removed.
+- Welcome card switched off for Mobil Ikotun (isNew:false).

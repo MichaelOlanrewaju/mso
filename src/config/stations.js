@@ -122,7 +122,7 @@ export const STATIONS = {
     switchLabel: "Mobil Ikotun",
     address: "Igando Road · Lagos",
     connected: false,
-    isNew: true,           // shows the "new station" welcome card on the CEO and GM dashboards
+    isNew: false,          // welcome card switched off now the station is live (set true to show it again)
     theme: {
       primary: "#00758C",    // deep teal-blue base, distinct from Mobil Idowu Egba's navy (readable behind white text)
       accent: "#00A3F0",     // Mobil Ikotun brand blue — the dominant colour
