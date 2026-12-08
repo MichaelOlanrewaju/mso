@@ -124,14 +124,14 @@ export const STATIONS = {
     connected: false,
     isNew: true,           // shows the "new station" welcome card on the CEO and GM dashboards
     theme: {
-      primary: "#0079B5",    // deeper shade of the brand blue (readable behind white text)
+      primary: "#00758C",    // deep teal-blue base, distinct from Mobil Idowu Egba's navy (readable behind white text)
       accent: "#00A3F0",     // Mobil Ikotun brand blue — the dominant colour
-      primaryDark: "#005A87",
+      primaryDark: "#00566A",
       accentDark: "#0084C7",
       accentLight: "#E5F5FD",
-      primaryLight: "#E1F2FB",
-      gradient: "linear-gradient(135deg,#0079B5 0%,#005A87 100%)",
-      gradientBtn: "linear-gradient(135deg,#0079B5,#00A3F0)",
+      primaryLight: "#DFF3F7",
+      gradient: "linear-gradient(135deg,#00758C 0%,#00566A 100%)",
+      gradientBtn: "linear-gradient(135deg,#00758C,#00A3F0)",
     },
     /* Allocation supplied by the CEO, 7 Dec 2026. Tanks are numbered TK1..TK3 to match the other
        stations' naming. Products inferred from the pump names: TK1 and TK2 sell PMS, TK3 sells AGO

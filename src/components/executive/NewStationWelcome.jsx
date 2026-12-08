@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from "react"
-import { useNavigate } from "react-router-dom"
 import { motion, useReducedMotion } from "../motion"
 import { activeStation } from "../../utils/station"
 import { getStation } from "../../config/stations"
@@ -14,11 +13,9 @@ const playedThisLoad = new Set()   // survives the card remounting on data refre
 const PLAYED = "mso.newStationWelcome.played."   // sessionStorage: the shower plays once per visit, not on every page change
 
 const fmt = n => Number(n).toLocaleString("en-NG")
-const STEP_ICONS = ["bi-tag", "bi-person-plus", "bi-droplet-half"]
 
 export default function NewStationWelcome() {
   const reduce = useReducedMotion()
-  const navigate = useNavigate()
   const key = activeStation()
   const st = getStation(key)
   const [hidden, setHidden] = useState(() => { try { return localStorage.getItem(KEY + key) === "1" } catch { return false } })
@@ -50,11 +47,6 @@ export default function NewStationWelcome() {
     { v: fmt(litres), l: "Litres capacity" },
     ...(lpg ? [{ v: fmt(lpg) + " kg", l: "LPG capacity" }] : []),
   ]
-  const steps = [
-    { t: "Set today's prices", d: "PMS, AGO and LPG", to: `/price/${key}` },
-    { t: "Add your team", d: "Supervisors and cashiers", to: `/add-staff/${key}` },
-    { t: "Enter opening dips", d: st.tanks.map(t => t.id).join(" · "), to: `/dip/${key}` },
-  ]
   const dismiss = () => { try { localStorage.setItem(KEY + key, "1") } catch { /* storage blocked — hides for this visit only */ } setHidden(true) }
 
   return (
@@ -64,7 +56,7 @@ export default function NewStationWelcome() {
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ type: "spring", stiffness: 140, damping: 13, mass: 0.9 }}
       className="relative mb-5 overflow-hidden rounded-[24px] text-white shadow-lift"
-      style={{ background: "linear-gradient(135deg, #003d5c 0%, #0079B5 52%, #00A3F0 100%)" }}
+      style={{ background: "linear-gradient(135deg, #00303c 0%, #00758C 52%, #00A3F0 100%)" }}
     >
       {/* soft blue glow + fine grid, same language as the command-centre header */}
       <div aria-hidden className="pointer-events-none absolute -right-24 -top-28 h-[340px] w-[340px] rounded-full opacity-60" style={{ background: "radial-gradient(circle, rgba(120,215,255,.7) 0%, rgba(120,215,255,0) 68%)" }} />
@@ -84,9 +76,9 @@ export default function NewStationWelcome() {
         <i className="bi bi-x-lg" />
       </button>
 
-      <div className="relative z-[1] grid gap-6 px-5 pb-7 pt-6 md:grid-cols-[1.15fr_1fr] md:gap-8 md:px-8 md:pt-8">
+      <div className="relative z-[1] grid gap-6 px-5 pb-7 pt-6 md:px-8 md:pt-8">
         <div className="min-w-0">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-[1.2px] text-[#0079B5]">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-[1.2px] text-[#00758C]">
             <i className="bi bi-stars" /> New station
           </span>
           <motion.h2 initial={reduce ? false : { opacity: 0, y: -40 }} animate={{ opacity: 1, y: 0 }} transition={{ type: "spring", stiffness: 130, damping: 12, delay: 0.12 }} className="m-0 mt-3.5 text-[clamp(1.7rem,4.6vw,2.6rem)] font-black leading-[1.04] tracking-[-0.035em]">{st.name}</motion.h2>
@@ -94,7 +86,7 @@ export default function NewStationWelcome() {
           <p className="m-0 mt-4 max-w-[46ch] text-[13.5px] leading-relaxed text-white/70">
             {st.connected === false
               ? "Everything is built and waiting. Its records start the moment the station is connected."
-              : "Welcome to the family. Here is what to do on day one."}
+              : "Now open for business. Welcome to the family."}
           </p>
 
           <div className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
@@ -107,25 +99,6 @@ export default function NewStationWelcome() {
           </div>
         </div>
 
-        <div className="min-w-0 self-end">
-          <div className="mb-2.5 text-[10.5px] font-extrabold uppercase tracking-[1.2px] text-white/60">Get started</div>
-          <ol className="m-0 flex list-none flex-col gap-2 p-0">
-            {steps.map((x, i) => (
-              <motion.li key={x.t} initial={reduce ? false : { opacity: 0, y: -30 }} animate={{ opacity: 1, y: 0 }} transition={{ type: "spring", stiffness: 150, damping: 14, delay: 0.45 + i * 0.12 }}>
-                <button type="button" onClick={() => navigate(x.to)} className="group flex w-full items-center gap-3 rounded-[16px] bg-white px-3.5 py-3 text-left text-ink shadow-card transition-transform duration-150 hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0">
-                  <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full text-[15px] text-white" style={{ background: "linear-gradient(135deg,#0079B5,#00A3F0)" }}>
-                    <i className={`bi ${STEP_ICONS[i]}`} />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[13.5px] font-extrabold">{i + 1}. {x.t}</span>
-                    <span className="block truncate text-[11.5px] text-ink-3">{x.d}</span>
-                  </span>
-                  <i className="bi bi-arrow-right text-[13px] text-ink-4 transition-transform duration-150 group-hover:translate-x-[3px]" />
-                </button>
-              </motion.li>
-            ))}
-          </ol>
-        </div>
       </div>
     </motion.section>
   )

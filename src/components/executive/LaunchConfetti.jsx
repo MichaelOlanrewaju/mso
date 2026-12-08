@@ -5,7 +5,7 @@ import React, { useEffect, useRef } from "react"
    (pointer-events: none, so nothing underneath is blocked), and it removes itself when the last piece
    has fallen. Pure canvas, no library. The parent decides when to mount it; it never runs for people
    who prefer reduced motion. Changing `burst` replays it. */
-const PALETTE = ["#00A3F0", "#5CC8F7", "#0079B5", "#FFFFFF", "#FFD166", "#BFE8FB"]
+const PALETTE = ["#00A3F0", "#2EC4D6", "#00758C", "#FFFFFF", "#FFD166", "#BFE8FB"]
 
 export default function LaunchConfetti({ burst = 0, onDone }) {
   const ref = useRef(null)

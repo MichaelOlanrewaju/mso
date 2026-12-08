@@ -41,20 +41,35 @@ function stationOf(input, init) {
    hasn't been created yet) doesn't list it, so Ikotun stays blocked; once the new Code.gs is deployed
    and the workbook exists, it appears in `stations` and the block lifts by itself — no front-end change.
    The app waits briefly for this answer before drawing, so every screen starts in the right state. */
-export function syncConnectedStations(timeoutMs = 2500) {
-  if (!SCRIPT_URL) return Promise.resolve()
+let pingFull = null      // the real answer from the backend, however long it takes
+let pingOk = false       // did the last ping actually get an answer?
+
+function runPing(timeoutMs = 20000) {
   const real = window.__realFetch || window.fetch.bind(window)
-  const ask = real(`${SCRIPT_URL}?action=ping`, { redirect: "follow" })
+  const ctl = typeof AbortController !== "undefined" ? new AbortController() : null
+  const to = ctl ? setTimeout(() => ctl.abort(), timeoutMs) : null
+  return real(`${SCRIPT_URL}?action=ping`, { redirect: "follow", signal: ctl ? ctl.signal : undefined })
     .then(r => r.json())
     .then(d => {
       if (d && Array.isArray(d.stations)) {
+        pingOk = true
         Object.keys(STATIONS).forEach(k => {
           if (STATIONS[k].connected === false && d.stations.includes(k)) { STATIONS[k].connected = true; if (!CONNECTED_KEYS.includes(k)) { CONNECTED_KEYS.push(k); CONNECTED_KEYS.sort((a, b) => STATION_KEYS.indexOf(a) - STATION_KEYS.indexOf(b)) } }
         })
       }
     })
-    .catch(() => {})
-  return Promise.race([ask, new Promise(res => setTimeout(res, timeoutMs))])
+    .catch(() => { pingOk = false })
+    .finally(() => { if (to) clearTimeout(to) })
+}
+
+/* Ask the backend which stations have a workbook. The app waits briefly (timeoutMs) before drawing so most
+   screens start in the right state — but the ping itself keeps running past that, and the guard below waits
+   for its real answer. (An Apps Script cold start can take several seconds; giving up after 2.5s used to leave a
+   live station blocked for the whole visit, so its dips and sales looked empty.) */
+export function syncConnectedStations(timeoutMs = 2500) {
+  if (!SCRIPT_URL) return Promise.resolve()
+  pingFull = runPing()
+  return Promise.race([pingFull, new Promise(res => setTimeout(res, timeoutMs))])
 }
 
 export function installStationFetchGuard() {
@@ -62,14 +77,21 @@ export function installStationFetchGuard() {
   window.__stationFetchGuard = true
   const real = window.fetch.bind(window)
   window.__realFetch = real
-  window.fetch = (input, init) => {
+  window.fetch = async (input, init) => {
     const url = typeof input === "string" ? input : input?.url
     if (url && url.startsWith(SCRIPT_URL) && unconnected(stationOf(input, init))) {
+      /* Not known to be connected yet — wait for the backend's real answer (and retry it once if it failed)
+         before refusing, so a slow first ping can't block a live station. */
+      if (!pingFull) pingFull = runPing()
+      await pingFull
+      if (!pingOk && unconnected(stationOf(input, init))) { pingFull = runPing(); await pingFull }
+    }
+    if (url && url.startsWith(SCRIPT_URL) && unconnected(stationOf(input, init))) {
       const name = STATIONS[String(stationOf(input, init)).toLowerCase()].name
-      return Promise.resolve(new Response(
+      return new Response(
         JSON.stringify({ ok: false, notConnected: true, error: `${name} is not connected to its records yet.` }),
         { status: 200, headers: { "Content-Type": "application/json" } }
-      ))
+      )
     }
     return real(input, init)
   }
