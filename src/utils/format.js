@@ -38,5 +38,6 @@ export function initials(name) {
 export function roleLabel(role) {
   if (!role) return "—"
   if (role === "gm") return "General Manager"
+  if (role === "admin") return "Admin"
   return role.charAt(0).toUpperCase() + role.slice(1)
 }

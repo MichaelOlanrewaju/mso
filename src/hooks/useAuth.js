@@ -31,6 +31,7 @@ export function dashboardPathFor(sessionUser) {
   if (role === "supervisor") return `/dashboard-supervisor/${station}`
   if (role === "gm") return `/dashboard-gm/${station}`
   if (role === "cashier") return `/dashboard-cashier/${station}`
+  if (role === "admin") return `/dashboard-admin/${station}`
   // owner (by role or username) or unknown → general dashboard
   return `/dashboard/${station}`
 }
@@ -285,6 +286,7 @@ export function useAuth({ requireAuth = false, stationFilter = null } = {}) {
     isOwner: user ? (user.role === "ceo" || user.role === "owner" || user.u === "owner") : false,
     isCeo: user ? (user.role === "ceo" || user.role === "owner" || user.u === "owner") : false,
     isGM: user ? user.role === "gm" : false,
+    isAdmin: user ? user.role === "admin" : false,
     syncNow: () => syncRef.current && syncRef.current(),
   }
 }

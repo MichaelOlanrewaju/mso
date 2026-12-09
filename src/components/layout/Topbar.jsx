@@ -16,7 +16,7 @@ export default function Topbar({ sidebarOpen, onToggleSidebar, loading, onRefres
       const u = JSON.parse(raw).user || {}
       const st = String(u.station || "").toLowerCase()
       const role = String(u.role || "").toLowerCase()
-      canSwitchStation = st === "both" || role === "owner" || role === "ceo"
+      canSwitchStation = st === "both" || role === "owner" || role === "ceo" || role === "admin"
     }
   } catch {}
 

@@ -27,7 +27,7 @@ function StatusPill({ status }) {
 export default function ShortagePage() {
   const auth = useAuth({ requireAuth: true })
   const navigate = useNavigate()
-  const canReport = auth.role === "supervisor" || auth.role === "cashier" || auth.isGM || auth.isOwner
+  const canReport = auth.role === "supervisor" || auth.role === "cashier" || auth.role === "admin" || auth.isGM || auth.isOwner
   const canReview = auth.isGM || auth.isOwner
   const { status, shortages, saving, reportShortage, reviewShortage } = useShortages({ all: canReview })
   const { attendants } = useAttendants(auth.username)

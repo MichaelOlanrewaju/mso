@@ -31,7 +31,7 @@ export default function PricePage() {
   const [note, setNote] = useState("")
   const [feedback, setFeedback] = useState(null)
 
-  const canEdit = auth.isGM || auth.isOwner
+  const canEdit = auth.isGM || auth.isOwner || auth.isAdmin
 
   if (auth.loading || !auth.user) {
     return <div className="min-h-screen bg-pagebg" />

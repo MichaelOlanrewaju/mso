@@ -103,7 +103,7 @@ function AttendantsInner() {
   const [showForm, setShowForm] = useState(false)
   const [editing, setEditing] = useState(null)
 
-  const canManage = ["ceo", "owner", "gm", "supervisor"].includes(auth.role)
+  const canManage = ["ceo", "owner", "gm", "supervisor", "admin"].includes(auth.role)
 
   const handleSave = async (attendant) => {
     const result = await saveAttendant(attendant)

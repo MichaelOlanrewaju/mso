@@ -242,7 +242,7 @@ export default function DischargePage() {
   const [confirmDeleteDischarge, setConfirmDeleteDischarge] = useState(null)
   const [requestingDischargeEdit, setRequestingDischargeEdit] = useState(null)
 
-  const isSupervisor = auth.role === "supervisor" || auth.role === "cashier"
+  const isSupervisor = auth.role === "supervisor" || auth.role === "cashier" || auth.role === "admin"
   const isGM         = auth.role === "gm"
   const isGMOrOwner  = auth.isGM || auth.isOwner || auth.role === "ceo" || auth.role === "owner"
 

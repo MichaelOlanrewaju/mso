@@ -86,9 +86,25 @@ function NavLinkItem({ href, icon, text }) {
   )
 }
 
-export default function Sidebar({ isGM, isOwner, canPickStation, homePath, onLogout, mobileOpen, onClose, name, role, avatarInitials }) {
+/* The office-admin role sees a deliberately narrow slice of the sidebar:
+   entering discharges and prices, reading reports, and working stock/credit —
+   never approvals, payroll, staff accounts, or the Admin Dashboard/Audit tools. */
+const ADMIN_HREFS = new Set([
+  "discharge", "shortage",
+  "summary", "records", "stock-pl", "price",
+  "debtors", "orders",
+  "notes", "chat", "profile", "select",
+])
+function hrefKey(href) {
+  const m = href.match(/^\/([a-z-]+)/)
+  return m ? m[1] : href
+}
+
+export default function Sidebar({ isGM, isOwner, isAdmin, canPickStation, homePath, onLogout, mobileOpen, onClose, name, role, avatarInitials }) {
   const station = getStation(activeStation())
   const sections = buildSections()
+    .map(section => isAdmin ? { ...section, links: section.links.filter(l => ADMIN_HREFS.has(hrefKey(l.href))) } : section)
+    .filter(section => !isAdmin || section.links.length)
   const ownerOrGm = isOwner || isGM
 
   return (

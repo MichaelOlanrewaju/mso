@@ -652,7 +652,7 @@ function SummaryInner() {
      and cashiers shouldn't see it, same principle already applied to
      discharge pricing. The margin in litres is fine to show, since that's
      an operational figure, not a money one. */
-  const canSeeMarginAmount = ["ceo", "owner", "gm"].includes(auth.role)
+  const canSeeMarginAmount = ["ceo", "owner", "gm", "admin"].includes(auth.role)
   const navigate = useNavigate()
   const today = todayISO()
   const [date, setDate] = useState(today)

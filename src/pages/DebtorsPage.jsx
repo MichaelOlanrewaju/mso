@@ -119,7 +119,7 @@ export default function DebtorsPage() {
                       <span className={`text-[9.5px] font-bold ${d.Status==="SETTLED"?"text-green":"text-amber"}`}>{d.Status}</span>
                     </div>
                   </div>
-                  {d.Status === "OUTSTANDING" && (auth.isGM || auth.isOwner) && (
+                  {d.Status === "OUTSTANDING" && (auth.isGM || auth.isOwner || auth.isAdmin) && (
                     <button type="button" onClick={()=>handleSettle(d.rowIndex, d.CustomerName)}
                       className="flex w-full items-center justify-center gap-2 border-t border-surface py-2.5 text-[12px] font-bold text-green">
                       <i className="bi bi-check2" /> Mark as Settled

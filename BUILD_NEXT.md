@@ -168,3 +168,17 @@ In a network-enabled environment, run `npm install` followed by `npm run build`,
 - Mobil Ikotun base tone moved to deep teal-blue #00758C (accent stays #00A3F0) so it's distinct from Mobil's navy.
 - Fix: slow first backend ping no longer leaves Mobil Ikotun blocked (guard waits for the real answer); welcome card 'Get started' steps removed.
 - Welcome card switched off for Mobil Ikotun (isNew:false).
+
+## New role — Admin
+- New "admin" user role, scoped to: Discharge (enter), Pump Prices (set today's), Daily Summary, Records,
+  Tank and Pump Analysis, Debtors, Stock Orders, Attendants, Attendance, Shortage (report only), Excess.
+  Kept away from her: Discharge Report, P&L Report, Variance, cash-up/payroll/bank-deposit approvals,
+  Correct Prices, Station Assignments, Add Staff, Audit, Activity Log, Clear Shortage, private CEO/GM notes.
+- Covers all three stations (Mobil, M&M, Mobil Ikotun) via the station switcher.
+- New page pages/AdminRoleDashboardPage.jsx at /dashboard-admin/:station; Sidebar filters its links for
+  role==="admin"; QuickActionsCard roles updated; PricePage/DischargePage/AttendantsPage/DebtorsPage/
+  OrdersPage/SummaryPage/ShortagePage role checks updated.
+- Backend: Code.gs — 'admin' added to 19 requireRole() allowlists (see Code_before_admin_role.gs for the
+  one-line-per-change diff). Nothing else touched.
+- AddAdminStaff.gs creates her Staff row (dry-run first). ResetLanrePassword.gs can be reused as a template
+  to reset any staff password.

@@ -104,7 +104,7 @@ export default function OrdersPage() {
                     </div>
                     <span className={`rounded-full px-2.5 py-1 text-[10.5px] font-bold ${STATUS_STYLE[o.Status]||"bg-surface text-ink-4"}`}>{o.Status}</span>
                   </div>
-                  {(auth.isGM || auth.isOwner) && o.Status !== "DELIVERED" && o.Status !== "CANCELLED" && (
+                  {(auth.isGM || auth.isOwner || auth.isAdmin) && o.Status !== "DELIVERED" && o.Status !== "CANCELLED" && (
                     <div className="flex border-t border-surface">
                       {["IN_TRANSIT","DELIVERED","CANCELLED"].filter(s => s !== o.Status).map(s => (
                         <button key={s} type="button" onClick={() => handleStatus(o.rowIndex, s)}

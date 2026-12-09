@@ -47,6 +47,7 @@ const ResetPasswordPage      = lazy(() => import("./pages/ResetPasswordPage"))
 const DischargePage          = lazy(() => import("./pages/DischargePage"))
 const DischargeReportPage    = lazy(() => import("./pages/DischargeReportPage"))
 const AdminDashboardPage     = lazy(() => import("./pages/AdminDashboardPage"))
+const AdminRoleDashboardPage = lazy(() => import("./pages/AdminRoleDashboardPage"))
 const StaffBankDetailsPage   = lazy(() => import("./pages/StaffBankDetailsPage"))
 const ShiftsPage             = lazy(() => import("./pages/ShiftsPage"))
 const DebtorsPage            = lazy(() => import("./pages/DebtorsPage"))
@@ -103,7 +104,7 @@ export default function App() {
     try { seen = sessionStorage.getItem("mso_launch_seen") === "1" } catch (e) { seen = true }
     if (seen) return
     try { sessionStorage.setItem("mso_launch_seen", "1") } catch (e) { return }
-    if (auth.role === "gm" && auth.canPickStation && location.pathname !== "/select") navigate("/select", { replace: true })
+    if ((auth.role === "gm" || auth.role === "admin") && auth.canPickStation && location.pathname !== "/select") navigate("/select", { replace: true })
   }, [auth.loading, auth.user]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const isSupervisor = !auth.loading && auth.user && auth.role === "supervisor"
@@ -126,6 +127,7 @@ export default function App() {
           <Route path="/dashboard/:station" element={<StationGuard><DashboardPage /></StationGuard>} />
           <Route path="/dashboard-supervisor/:station" element={<StationGuard><SupervisorDashboardPage /></StationGuard>} />
           <Route path="/dashboard-gm/:station" element={<StationGuard><GMDashboardPage /></StationGuard>} />
+          <Route path="/dashboard-admin/:station" element={<StationGuard><AdminRoleDashboardPage /></StationGuard>} />
           <Route path="/bank-deposits/:station" element={<StationGuard><BankDepositPage /></StationGuard>} />
           <Route path="/records/:station" element={<StationGuard><RecordsPage /></StationGuard>} />
           <Route path="/dashboard-cashier/:station" element={<StationGuard><CashierDashboardPage /></StationGuard>} />
