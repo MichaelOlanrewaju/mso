@@ -1,0 +1,1 @@
+const o="mso_session";function r(){var n;try{const t=window.localStorage.getItem(o);if(!t)return"";const e=JSON.parse(t);return((n=e==null?void 0:e.user)==null?void 0:n.token)||""}catch(t){return""}}export{r as g};

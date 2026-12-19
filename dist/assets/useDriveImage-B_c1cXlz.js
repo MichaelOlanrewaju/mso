@@ -1,0 +1,1 @@
+import{r as t}from"./react-router-DLl1vqyw.js";function i(e){const[s,r]=t.useState(null),[a,u]=t.useState("idle");return t.useEffect(()=>{{r(null),u("idle");return}},[e]),{dataUri:s,status:a}}export{i as u};
