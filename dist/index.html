@@ -143,7 +143,7 @@
         #mso-splash * { animation: none !important; }
       }
     </style>
-    <script type="module" crossorigin src="/assets/index-DC0Ls9fB.js"></script>
+    <script type="module" crossorigin src="/assets/index-KNS7LRlg.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/react-router-DLl1vqyw.js">
     <link rel="stylesheet" crossorigin href="/assets/index-Cx1qiozK.css">
   </head>
@@ -210,10 +210,26 @@
           }
         } catch (e) { /* never let the failsafe itself break boot */ }
 
-        // Splash failsafe — hide it after 8s even if the app never mounts.
+        // Splash failsafe — after 8s, check whether the app actually mounted.
+        // If #root is still empty (the core bundle never loaded — e.g. a
+        // network blip on a mobile connection killed the first script fetch,
+        // with nothing yet alive to retry it), that is a boot failure, not a
+        // slow-but-working boot: reuse the SAME reload-loop counter above so
+        // we get exactly one bounded auto-reload instead of silently
+        // uncovering a blank page the person then has to notice and reload
+        // themselves. If the root DID mount, just hide the splash as before.
         window.addEventListener('load', function () {
           setTimeout(function () {
             var s = document.getElementById('mso-splash');
+            var root = document.getElementById('root');
+            var mounted = root && root.children.length > 0;
+            if (!mounted) {
+              try {
+                var hist2 = [];
+                try { hist2 = JSON.parse(sessionStorage.getItem(KEY) || '[]'); } catch (e) {}
+                if (hist2.length < 4) { location.reload(); return; }
+              } catch (e) { /* storage blocked — fall through to just hiding the splash */ }
+            }
             if (s) { s.classList.add('mso-hide'); setTimeout(function () { s.remove(); }, 600); }
           }, 8000);
         });

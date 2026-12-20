@@ -34,13 +34,13 @@ try {
 
 // CACHE_NAME is injected automatically at build time by the sw-version
 // plugin in vite.config.js. Every production build replaces the
-// "mxwds6bv-9n1q3w" token below with a unique hash, so the cache name
+// "mxwfpjeq-mv53t1" token below with a unique hash, so the cache name
 // changes on EVERY deploy — no one has to remember to bump it. The
 // activate handler deletes every cache whose name !== CACHE_NAME, so a
 // new build always purges the old JS bundle instead of serving it
 // forever. If the token is still present (i.e. the file is served raw,
 // un-built), we fall back to a timestamp so dev never gets stuck either.
-const BUILD_ID = 'mxwds6bv-9n1q3w'
+const BUILD_ID = 'mxwfpjeq-mv53t1'
 // A STABLE fallback — never Date.now(). If this weren't stable, an un-built
 // sw.js would compute a different CACHE_NAME on every evaluation, the
 // browser would treat the worker as "new" forever, and controllerchange
@@ -127,16 +127,24 @@ self.addEventListener('fetch', event => {
 async function cacheFirst(request) {
   const cached = await caches.match(request)
   if (cached) return cached
-  try {
-    const response = await fetch(request)
-    if (response.ok) {
-      const cache = await caches.open(CACHE_NAME)
-      cache.put(request, response.clone())
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const response = await fetch(request)
+      if (response.ok) {
+        const cache = await caches.open(CACHE_NAME)
+        cache.put(request, response.clone())
+      }
+      return response
+    } catch {
+      // Most mobile-data blips are sub-second. One quick retry before
+      // giving up means a transient failure here doesn't permanently
+      // break a script/style load that a split second later would have
+      // succeeded — previously this gave up immediately, which for a
+      // .js chunk meant a fabricated 503 in place of real JavaScript.
+      if (attempt === 0) await new Promise(r => setTimeout(r, 400))
     }
-    return response
-  } catch {
-    return cached || new Response('Offline', { status: 503 })
   }
+  return cached || new Response('Offline', { status: 503 })
 }
 
 async function networkFirst(request) {
