@@ -66,6 +66,19 @@ export default function BankDepositPage() {
   const canSubmit = canLogBankDeposit(auth.username, auth.role)
   const canView = canViewBankDeposits(auth.username, auth.role)
 
+  // "How This Adds Up" ledger — built from the deposit history the page
+  // already fetches (useBankDeposits' `deposits`), not a new data source.
+  // Shows the days of approved deposits behind the running totals above,
+  // instead of a single bare "last deposit" date.
+  const daysSinceLastDeposit = lastDepositDate
+    ? Math.max(0, Math.round((Date.now() - new Date(`${lastDepositDate}T00:00:00`).getTime()) / 86400000))
+    : null
+  const approvedDepositsDesc = deposits
+    .filter(d => d.status === "APPROVED")
+    .slice()
+    .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))
+  const recentApprovedDeposits = approvedDepositsDesc.slice(0, 5)
+
   useEffect(() => {
     if (canSubmit) loadCashForDate(depositDate)
   }, [depositDate, canSubmit, loadCashForDate])
@@ -326,9 +339,35 @@ export default function BankDepositPage() {
               </div>
             </div>
           </div>
-          {lastDepositDate && (
-            <div className="mt-2 text-center text-[11px] text-ink-4">Last approved deposit: {lastDepositDate}</div>
-          )}
+          <div className="mt-3 rounded-card border border-border bg-white p-4 shadow-card">
+            <div className="mb-2.5 flex items-center justify-between gap-2">
+              <div className="text-[11px] font-bold uppercase tracking-[0.6px] text-ink-4">How This Adds Up</div>
+              {daysSinceLastDeposit !== null && (
+                <span className="whitespace-nowrap rounded-full bg-surface px-2 py-[2px] text-[10px] font-bold text-ink-3">
+                  {daysSinceLastDeposit} day{daysSinceLastDeposit === 1 ? "" : "s"} since last deposit
+                </span>
+              )}
+            </div>
+            {recentApprovedDeposits.length === 0 ? (
+              <div className="py-1.5 text-center text-[12px] text-ink-4">
+                No approved deposits yet — the whole running balance above is still undeposited.
+              </div>
+            ) : (
+              <div className="flex flex-col gap-1.5">
+                {recentApprovedDeposits.map(d => (
+                  <div key={d.rowIndex} className="flex items-center justify-between rounded-[9px] bg-surface px-3 py-2">
+                    <div className="text-[11.5px] font-semibold text-ink-2">{d.date}</div>
+                    <div className="mono text-[12.5px] font-extrabold text-green">-{naira(d.amount)} deposited</div>
+                  </div>
+                ))}
+                {approvedDepositsDesc.length > recentApprovedDeposits.length && (
+                  <div className="pt-1 text-center text-[10.5px] text-ink-4">
+                    +{approvedDepositsDesc.length - recentApprovedDeposits.length} earlier approved deposit{approvedDepositsDesc.length - recentApprovedDeposits.length === 1 ? "" : "s"} — see full history below
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
           </>
           )}
 
