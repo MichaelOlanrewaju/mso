@@ -123,7 +123,7 @@ export default function Sidebar({ isGM, isOwner, isAdmin, canPickStation, homePa
       </AnimatePresence>
 
       <aside
-        className={`fixed inset-y-0 left-0 z-[199] flex h-full w-sidebar flex-col border-r border-border bg-white transition-transform duration-300 ${
+        className={`fixed inset-y-0 left-0 z-[199] flex h-full w-sidebar flex-col border-r border-border bg-white glass-exempt transition-transform duration-300 ${
           mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
         }`}
         style={{ paddingTop: "max(12px,var(--sat))" }}
