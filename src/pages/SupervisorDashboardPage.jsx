@@ -8,6 +8,7 @@ import { initials, litresValue, litres } from "../utils/format"
 import { getStation } from "../config/stations"
 import { StaffNotifications } from "../components/pwa/PWABanners"
 import OpsContextStrip from "../components/ui/system/OpsContextStrip"
+import StaffAwardsBanner from "../components/dashboard/StaffAwardsBanner"
 import { motion, AnimatePresence, Stagger, StaggerItem, CountUp, StateSwap, EASE } from "../components/motion"
 
 function fmt(n) {
@@ -197,6 +198,8 @@ export default function SupervisorDashboardPage() {
             ))}
           </div>
         </StaggerItem>
+
+        <StaggerItem><StaffAwardsBanner username={auth.username} role={auth.role} /></StaggerItem>
 
         <StaggerItem><StaffNotifications username={auth.username} role={auth.role} station="mso" /></StaggerItem>
 
