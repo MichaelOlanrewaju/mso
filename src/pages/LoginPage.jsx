@@ -176,13 +176,68 @@ export default function LoginPage() {
         {/* Card column */}
         <div className="relative z-[5] flex w-full max-w-[400px] flex-col items-center">
 
-          {/* Logo above card — hidden on desktop where the brand panel
-              already carries identity */}
-          <div className="mb-7 flex flex-col items-center gap-2.5 lg:hidden" style={{ animation:"riseIn 0.65s 0.05s both cubic-bezier(0.22,1,0.36,1)" }}>
-            <img src="/images/msolimpid-v2.png" alt="MSO Limpid"
-              style={{ height:48, width:"auto", display:"block" }}
-              onError={e => { e.target.style.display="none" }} />
-            <div style={{ fontSize:16, fontWeight:800, color:"#fff", letterSpacing:"-0.03em" }}>Digital Platform</div>
+          {/* Mobile hero — hidden on desktop, where the brand panel already
+              carries this. The same ambient photo, live clock and station
+              row as the desktop panel, compressed into one card, plus a
+              scrollable feature-pill strip standing in for the desktop's
+              stacked value points. */}
+          <div className="mb-5 w-full lg:hidden" style={{ animation:"riseIn 0.65s 0.05s both cubic-bezier(0.22,1,0.36,1)" }}>
+            <div className="relative overflow-hidden" style={{ borderRadius:20, height:152, boxShadow:"0 1px 2px rgba(0,0,0,.2), 0 16px 40px rgba(0,0,0,.35)" }}>
+              <img src="/images/KM1_1307.jpeg" alt="" aria-hidden="true" loading="eager" decoding="async"
+                style={{ position:"absolute", inset:0, width:"100%", height:"100%", objectFit:"cover", filter:"brightness(.55) saturate(.9)" }} />
+              <div className="absolute inset-0" style={{ background:"linear-gradient(165deg, rgba(6,9,26,.45) 0%, rgba(6,9,26,.80) 65%, rgba(6,9,26,.95) 100%)" }} />
+              <div className="absolute inset-0" style={{ background:"radial-gradient(ellipse 70% 60% at 15% 90%, rgba(23,157,208,.18) 0%, transparent 65%)" }} />
+
+              <div className="relative z-10 flex h-full flex-col justify-between p-4">
+                <div className="flex items-start justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <img src="/images/msolimpid-v2.png" alt="MSO Limpid"
+                      style={{ height:30, width:"auto", display:"block" }}
+                      onError={e => { e.target.style.display="none" }} />
+                    <div>
+                      <div style={{ fontSize:13, fontWeight:800, color:"#fff", letterSpacing:"-.02em", lineHeight:1.1 }}>Digital Platform</div>
+                      <div style={{ fontSize:8.5, color:"rgba(255,255,255,.4)", letterSpacing:".5px", textTransform:"uppercase", fontWeight:600, marginTop:1 }}>Operations Portal</div>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <div className="mono" style={{ fontSize:15, fontWeight:800, color:"#fff", letterSpacing:"-.02em", lineHeight:1 }}>
+                      {now.toLocaleTimeString("en-NG", { hour:"2-digit", minute:"2-digit" })}
+                    </div>
+                    <div style={{ fontSize:9, color:"rgba(255,255,255,.4)", fontWeight:600, marginTop:2 }}>
+                      {now.toLocaleDateString("en-NG", { weekday:"short", day:"numeric", month:"short" })}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-[7px]">
+                  <span className="inline-flex items-center gap-1" style={{ fontSize:10, fontWeight:600, color:"rgba(255,255,255,.55)" }}>
+                    <span className="inline-block h-[4px] w-[4px] rounded-full" style={{ background:"#22C55E", boxShadow:"0 0 5px rgba(34,197,94,.7)" }} />
+                    Mobil
+                  </span>
+                  <span style={{ color:"rgba(255,255,255,.18)", fontSize:9 }}>·</span>
+                  <span className="inline-flex items-center gap-1" style={{ fontSize:10, fontWeight:600, color:"rgba(255,255,255,.55)" }}>
+                    <span className="inline-block h-[4px] w-[4px] rounded-full" style={{ background:"var(--brand-accent)", boxShadow:"0 0 5px rgba(23,157,208,.7)" }} />
+                    M&amp;M Oil &amp; Gas
+                  </span>
+                  <span style={{ color:"rgba(255,255,255,.18)", fontSize:9 }}>·</span>
+                  <span style={{ fontSize:9.5, fontWeight:500, color:"rgba(255,255,255,.34)" }}>2 of 3 stations live</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Feature pills — same three value points as the desktop panel,
+                as a horizontally scrollable strip instead of a stacked list. */}
+            <div className="mt-3 flex gap-2 overflow-x-auto pb-1" style={{ scrollbarWidth:"none" }}>
+              {BRAND_POINTS.map(pt => (
+                <div key={pt.title} className="flex flex-shrink-0 items-center gap-2"
+                  style={{ background:"rgba(255,255,255,.06)", border:"1px solid rgba(255,255,255,.10)", borderRadius:12, padding:"8px 12px" }}>
+                  <div className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-[8px]" style={{ background:"rgba(23,157,208,.16)" }}>
+                    <i className={`bi ${pt.icon}`} style={{ fontSize:12, color:"#6DE0FF" }} />
+                  </div>
+                  <span style={{ fontSize:11.5, fontWeight:700, color:"rgba(255,255,255,.85)", whiteSpace:"nowrap" }}>{pt.title}</span>
+                </div>
+              ))}
+            </div>
           </div>
 
           {/* White card */}
