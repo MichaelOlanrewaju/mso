@@ -127,16 +127,24 @@ self.addEventListener('fetch', event => {
 async function cacheFirst(request) {
   const cached = await caches.match(request)
   if (cached) return cached
-  try {
-    const response = await fetch(request)
-    if (response.ok) {
-      const cache = await caches.open(CACHE_NAME)
-      cache.put(request, response.clone())
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const response = await fetch(request)
+      if (response.ok) {
+        const cache = await caches.open(CACHE_NAME)
+        cache.put(request, response.clone())
+      }
+      return response
+    } catch {
+      // Most mobile-data blips are sub-second. One quick retry before
+      // giving up means a transient failure here doesn't permanently
+      // break a script/style load that a split second later would have
+      // succeeded — previously this gave up immediately, which for a
+      // .js chunk meant a fabricated 503 in place of real JavaScript.
+      if (attempt === 0) await new Promise(r => setTimeout(r, 400))
     }
-    return response
-  } catch {
-    return cached || new Response('Offline', { status: 503 })
   }
+  return cached || new Response('Offline', { status: 503 })
 }
 
 async function networkFirst(request) {
