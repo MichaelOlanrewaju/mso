@@ -1,0 +1,13 @@
+# Secrets — never commit your Apps Script URL / API keys
+.env
+.env.local
+.env.*.local
+
+# Build output — Vercel builds this fresh on every deploy
+dist/
+
+# Dependencies — reinstalled from package-lock.json on every machine/deploy
+node_modules/
+
+# OS/editor noise
+.DS_Store
