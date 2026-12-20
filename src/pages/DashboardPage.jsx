@@ -167,7 +167,7 @@ function DashboardInner() {
   const approvalTotal = approvalCount({ pendingCashups, editRequests, shortages, pendingPayroll })
 
   return (
-    <div className="mso-ops-page mso-exec-glass flex min-h-screen">
+    <div className="mso-ops-page flex min-h-screen">
       <SafeAreaDebug />
 
       <Sidebar
