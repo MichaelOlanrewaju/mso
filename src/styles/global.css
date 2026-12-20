@@ -893,3 +893,18 @@ button, a, select, input { transition-property: color, background-color, border-
   .print-screen > *:nth-child(n+6) { animation-delay: .3s; }
 }
 @keyframes mso-rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+/* ── Hero card colour glow (replaces the removed v64 glass effect) ──────
+   The hero/KPI card (DayHero) already carries a static station-colour
+   glow orb in its corner (radial-gradient, var(--brand-accent)). This
+   just gives that existing orb a slow, gentle breathing pulse instead of
+   sitting still — colour identity + motion, no blur over any card
+   content, nothing applied to card surfaces or anything that manages its
+   own transform (so this can't repeat the stuck-sidebar bug). */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes mso-hero-glow-pulse {
+    0%, 100% { opacity: .55; transform: scale(1); }
+    50%      { opacity: .9;  transform: scale(1.14); }
+  }
+  .mso-hero-glow { animation: mso-hero-glow-pulse 6s ease-in-out infinite; }
+}

@@ -305,7 +305,7 @@ export default function DayHero({ status, data }) {
       />
       <span
         aria-hidden
-        className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full"
+        className="mso-hero-glow pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full"
         style={{ background: "radial-gradient(circle,color-mix(in srgb,var(--brand-accent) 38%,transparent),transparent 68%)" }}
       />
 
