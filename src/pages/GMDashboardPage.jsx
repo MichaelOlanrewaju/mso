@@ -151,7 +151,7 @@ function GMInner() {
   const lowTanks = (data?.tankLevels || []).filter(t => t.product === "PMS" && t.cap > 0 && Math.round((t.vol / t.cap) * 100) <= 10)
 
   return (
-    <div className="mso-ops-page flex min-h-screen">
+    <div className="mso-ops-page mso-exec-glass flex min-h-screen">
       <SafeAreaDebug />
 
       <Sidebar

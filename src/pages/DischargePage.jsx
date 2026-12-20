@@ -243,7 +243,7 @@ export default function DischargePage() {
   const [requestingDischargeEdit, setRequestingDischargeEdit] = useState(null)
 
   const isSupervisor = auth.role === "supervisor" || auth.role === "cashier" || auth.role === "admin"
-  const isGM         = auth.role === "gm"
+  const isGM         = auth.role === "gm" || auth.role === "admin"  // admin gets the same Price Discharge tab access as GM
   const isGMOrOwner  = auth.isGM || auth.isOwner || auth.role === "ceo" || auth.role === "owner"
 
   const resetForm = () => setForm({

@@ -893,3 +893,61 @@ button, a, select, input { transition-property: color, background-color, border-
   .print-screen > *:nth-child(n+6) { animation-delay: .3s; }
 }
 @keyframes mso-rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+/* ── Executive dashboard glass treatment (v64) ──────────────────────
+   Scoped to .mso-exec-glass, added only to the CEO and GM dashboard page
+   roots. Every existing white card surface (bg-white) on those two pages
+   becomes a frosted glass panel floating over a slow-drifting brand-colour
+   wash, with a gentle rise-in on first paint and a lift+glow on hover.
+   Degrades gracefully (plain translucent card, no blur) where
+   backdrop-filter isn't supported. */
+.mso-exec-glass { position: relative; isolation: isolate; }
+
+.mso-exec-glass::before,
+.mso-exec-glass::after {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  border-radius: 9999px;
+  filter: blur(90px);
+  opacity: .32;
+  pointer-events: none;
+}
+.mso-exec-glass::before { top: -120px; left: -80px; width: 420px; height: 420px; background: var(--brand-accent); }
+.mso-exec-glass::after  { bottom: -140px; right: -100px; width: 480px; height: 480px; background: var(--brand-primary); }
+
+.mso-exec-glass .bg-white {
+  background: linear-gradient(165deg, rgba(255,255,255,.80), rgba(255,255,255,.55));
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+}
+.mso-exec-glass .border-border,
+.mso-exec-glass [class*="border-[#E3E9F1]"] { border-color: rgba(255,255,255,.55); }
+
+.mso-exec-glass .shadow-card {
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.6),
+    0 1px 2px rgba(15,23,42,.04),
+    0 16px 40px -14px color-mix(in srgb, var(--brand-accent) 25%, rgba(15,23,42,.18));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes mso-glass-drift {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    50% { transform: translate(40px, 30px) scale(1.08); }
+  }
+  .mso-exec-glass::before { animation: mso-glass-drift 18s ease-in-out infinite; }
+  .mso-exec-glass::after  { animation: mso-glass-drift 22s ease-in-out infinite reverse; }
+
+  .mso-exec-glass .bg-white {
+    animation: mso-rise .5s cubic-bezier(.2,.7,.2,1) both;
+    transition: transform .22s ease, box-shadow .22s ease, background .22s ease;
+  }
+  .mso-exec-glass .bg-white:hover {
+    transform: translateY(-2px);
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,.7),
+      0 1px 2px rgba(15,23,42,.05),
+      0 24px 56px -16px color-mix(in srgb, var(--brand-accent) 38%, rgba(15,23,42,.22));
+  }
+}

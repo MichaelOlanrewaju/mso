@@ -29,7 +29,7 @@ export default function ShortagePage() {
   const navigate = useNavigate()
   const canReport = auth.role === "supervisor" || auth.role === "cashier" || auth.role === "admin" || auth.isGM || auth.isOwner
   const canReview = auth.isGM || auth.isOwner
-  const { status, shortages, saving, reportShortage, reviewShortage } = useShortages({ all: canReview })
+  const { status, shortages, saving, reportShortage, reviewShortage } = useShortages({ all: true })
   const { attendants } = useAttendants(auth.username)
   usePageTitle(`Shortage — ${getStation(activeStation()).name}`)
 
@@ -45,6 +45,29 @@ export default function ShortagePage() {
   if (auth.loading || !auth.user) {
     return <div className="min-h-screen bg-pagebg" />
   }
+
+  // Repayments are matched to an attendant's outstanding shortages FIFO at
+  // the attendant level, not per-row -- so a row's own status is the only
+  // row-level signal of whether it's been repaid. RESOLVED means fully
+  // covered by cumulative repayment; PENDING/REVIEWED means still owed.
+  const totalAmount = shortages.reduce((sum, s) => sum + (Number(s.amount) || 0), 0)
+  const totalRepaid = shortages.filter(s => s.status === "RESOLVED").reduce((sum, s) => sum + (Number(s.amount) || 0), 0)
+  const totalUnpaid = totalAmount - totalRepaid
+  const byPerson = Object.values(
+    shortages.reduce((acc, s) => {
+      const key = s.attendantId || "__unattributed"
+      const name = s.attendantId ? (attendants.find(a => a.attendantId === s.attendantId)?.name || s.attendantId) : "Unattributed"
+      if (!acc[key]) acc[key] = { key, name, count: 0, total: 0, unpaid: 0 }
+      acc[key].count += 1
+      acc[key].total += Number(s.amount) || 0
+      if (s.status !== "RESOLVED") acc[key].unpaid += Number(s.amount) || 0
+      return acc
+    }, {})
+  ).sort((a, b) => b.total - a.total)
+  // GM/Owner see every row in the list (as before); other roles still only
+  // see non-resolved rows in the list -- totals above are always computed
+  // from the full set regardless.
+  const visibleShortages = canReview ? shortages : shortages.filter(s => s.status !== "RESOLVED")
 
   const resetForm = () => {
     setDate(todayISO())
@@ -223,11 +246,48 @@ export default function ShortagePage() {
           </form>
         )}
 
+        {status === "ready" && shortages.length > 0 && (
+          <div className="mb-4 rounded-card border border-border bg-white p-4 shadow-card">
+            <div className="mb-3 text-[10px] font-bold uppercase tracking-[1.1px] text-ink-4">Shortage Summary</div>
+            <div className="mb-4 grid grid-cols-3 gap-2.5">
+              <div className="rounded-[10px] bg-surface p-3 text-center">
+                <div className="mono text-[15px] font-extrabold text-ink">{naira(totalAmount)}</div>
+                <div className="mt-0.5 text-[9.5px] font-bold uppercase tracking-[0.6px] text-ink-4">Total</div>
+              </div>
+              <div className="rounded-[10px] bg-green-light p-3 text-center">
+                <div className="mono text-[15px] font-extrabold text-green">{naira(totalRepaid)}</div>
+                <div className="mt-0.5 text-[9.5px] font-bold uppercase tracking-[0.6px] text-green">Repaid</div>
+              </div>
+              <div className="rounded-[10px] bg-red-light p-3 text-center">
+                <div className="mono text-[15px] font-extrabold text-red">{naira(totalUnpaid)}</div>
+                <div className="mt-0.5 text-[9.5px] font-bold uppercase tracking-[0.6px] text-red">Unpaid</div>
+              </div>
+            </div>
+            <div className="mb-2 text-[10px] font-bold uppercase tracking-[0.6px] text-ink-4">By Person</div>
+            <div className="flex flex-col gap-1.5">
+              {byPerson.map(p => (
+                <div key={p.key} className="flex items-center justify-between rounded-[9px] bg-surface px-3 py-2">
+                  <div>
+                    <div className="text-[12.5px] font-bold text-ink">{p.name}</div>
+                    <div className="text-[10.5px] text-ink-4">{p.count} incident{p.count === 1 ? "" : "s"}</div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {p.unpaid > 0 && (
+                      <span className="rounded-full bg-red-light px-2 py-[2px] text-[10.5px] font-bold text-red">{naira(p.unpaid)} unpaid</span>
+                    )}
+                    <span className="mono text-[12.5px] font-extrabold text-ink">{naira(p.total)}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         <div className="mb-1.5 flex items-center justify-between">
           <span className="text-[10px] font-bold uppercase tracking-[1.1px] text-ink-4">
             {canReview ? "All Shortages" : "Pending Shortages"}
           </span>
-          {status === "ready" && <span className="text-[10.5px] text-ink-4">{shortages.length} record{shortages.length === 1 ? "" : "s"}</span>}
+          {status === "ready" && <span className="text-[10.5px] text-ink-4">{visibleShortages.length} record{visibleShortages.length === 1 ? "" : "s"}</span>}
         </div>
 
         {status === "loading" && (
@@ -237,7 +297,7 @@ export default function ShortagePage() {
           </div>
         )}
 
-        {status === "ready" && shortages.length === 0 && (
+        {status === "ready" && visibleShortages.length === 0 && (
           <div className="flex flex-col items-center gap-2 rounded-card border border-border bg-white py-14 text-center shadow-card">
             <i className="bi bi-check-circle text-3xl text-green" />
             <div className="text-[13.5px] font-bold text-ink">No shortages reported</div>
@@ -245,9 +305,9 @@ export default function ShortagePage() {
           </div>
         )}
 
-        {status === "ready" && shortages.length > 0 && (
+        {status === "ready" && visibleShortages.length > 0 && (
           <div className="flex flex-col gap-2.5">
-            {shortages.map(s => {
+            {visibleShortages.map(s => {
               const attendant = attendants.find(a => a.attendantId === s.attendantId)
               return (
               <div key={s.rowIndex} className="rounded-card border border-border bg-white p-4 shadow-card">
