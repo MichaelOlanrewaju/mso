@@ -15,12 +15,18 @@ function todayISO() {
   return new Date().toISOString().split("T")[0]
 }
 
+/* One proof photo per pump, per DAY — not per session. EOD means end of
+   day, so there's no morning/evening split here (that distinction belongs
+   to the supervisor's own Pump Metres opening/closing readings, a
+   different thing). The fixed "EOD" session label keeps this cleanly
+   separate from the supervisor's "Morning"/"Evening" keys — same
+   savePhoto action, same getPhotos lookup, just its own session value —
+   and shows up on the Daily Summary under its own "EOD" group
+   (see SummaryPage.jsx). */
+const SESSION = "EOD"
+
 /* A separate, cashier-facing page for just the per-pump EOD proof photo —
-   no meter readings, no sales entry, nothing a cashier doesn't need. It
-   shares the exact same backend action ("savePhoto") and the exact same
-   subject/session keys (pump.id, "Morning"/"Evening") as the supervisor's
-   Pump Metres page, so a photo taken from either page shows up identically
-   on the Daily Summary under "Pump 1 EOD", "Pump 2 EOD", etc. */
+   no meter readings, no sales entry, nothing a cashier doesn't need. */
 function PumpEodInner() {
   const auth = useAuth({ requireAuth: true })
   const toast = useToast()
@@ -28,14 +34,14 @@ function PumpEodInner() {
   usePageTitle(`Pump EOD Photos — ${getStation(activeStation()).name}`)
 
   const pumps = pumpsFor(activeStation())
-  const [date] = useState(todayISO())
-  const [session, setSession] = useState("Morning")
+  const [date, setDate] = useState(todayISO())
   const [localPhotos, setLocalPhotos] = useState({}) // just-captured, not yet confirmed saved
   const [uploadProgress, setUploadProgress] = useState({})
 
   const { status, existingPhotos, loadPhotos, savePhoto } = usePumpEodPhotos(auth.username)
 
   useEffect(() => {
+    setLocalPhotos({}) // switching dates — don't carry a just-captured photo from one date onto another
     loadPhotos(date)
   }, [loadPhotos, date])
 
@@ -44,18 +50,18 @@ function PumpEodInner() {
   }
 
   const handlePhoto = (pumpKey) => (dataUrl, mimeType) => {
-    setLocalPhotos(prev => ({ ...prev, [`${pumpKey}__${session}`]: { localUrl: dataUrl, saved: false } }))
-    savePhoto(date, session, pumpKey, dataUrl, mimeType, pct => {
-      setUploadProgress(prev => ({ ...prev, [`${pumpKey}__${session}`]: pct }))
+    setLocalPhotos(prev => ({ ...prev, [pumpKey]: { localUrl: dataUrl, saved: false } }))
+    savePhoto(date, SESSION, pumpKey, dataUrl, mimeType, pct => {
+      setUploadProgress(prev => ({ ...prev, [pumpKey]: pct }))
     }).then(res => {
-      setUploadProgress(prev => ({ ...prev, [`${pumpKey}__${session}`]: 100 }))
+      setUploadProgress(prev => ({ ...prev, [pumpKey]: 100 }))
       if (res && res.ok) {
-        setLocalPhotos(prev => ({ ...prev, [`${pumpKey}__${session}`]: { localUrl: dataUrl, saved: true } }))
+        setLocalPhotos(prev => ({ ...prev, [pumpKey]: { localUrl: dataUrl, saved: true } }))
         toast.showToast("Saved", "Pump EOD photo uploaded", "ok")
       } else {
         setLocalPhotos(prev => {
           const next = { ...prev }
-          delete next[`${pumpKey}__${session}`]
+          delete next[pumpKey]
           return next
         })
         toast.showToast("Could not save", (res && res.error) || "Please try again", "err")
@@ -70,7 +76,7 @@ function PumpEodInner() {
         <PageHeader
           eyebrow="Cash Control / EOD"
           title="Pump EOD Photos"
-          description="One proof photo per pump, per session — shows up on the Daily Summary alongside the pump's readings."
+          description="One proof photo per pump for the day — shows up on the Daily Summary alongside the pump's readings."
           back
           onBack={() => navigate(dashboardPathFor({ role: auth.role, station: auth.station }))}
         />
@@ -80,16 +86,11 @@ function PumpEodInner() {
             <div className="mso-stat-label">Business date</div>
             <div className="mt-1 text-[13px] font-bold text-ink">{date}</div>
           </div>
-          <div className="flex overflow-hidden rounded-[9px] border border-border">
-            {["Morning", "Evening"].map(s => (
-              <button
-                key={s} type="button" onClick={() => setSession(s)}
-                className={`px-3.5 py-2 text-[12px] font-bold transition-colors ${session === s ? "bg-cyan-dark text-white" : "bg-white text-ink-3"}`}
-              >
-                {s}
-              </button>
-            ))}
-          </div>
+          <input
+            type="date" value={date} max={todayISO()}
+            onChange={e => setDate(e.target.value)}
+            className="h-10 rounded-[9px] border border-border bg-surface px-3 text-[12px] font-bold text-ink"
+          />
         </div>
 
         {pumps.length === 0 ? (
@@ -101,14 +102,13 @@ function PumpEodInner() {
                 <i className="bi bi-camera-fill text-amber" />
               </div>
               <div>
-                <div className="text-[13px] font-extrabold text-ink">{session} — Pump EOD Proof</div>
+                <div className="text-[13px] font-extrabold text-ink">Pump EOD Proof — {date}</div>
                 <div className="text-[11px] text-ink-4">{status === "loading" ? "Loading…" : `${pumps.length} pump${pumps.length === 1 ? "" : "s"}`}</div>
               </div>
             </div>
             <div className="divide-y divide-surface px-4">
               {pumps.map(p => {
-                const key = `${p.id}__${session}`
-                const photo = localPhotos[key] || existingPhotos[key]
+                const photo = localPhotos[p.id] || existingPhotos[`${p.id}__${SESSION}`]
                 return (
                   <div key={p.id} className="py-3">
                     <div className="mb-1 text-[12.5px] font-bold text-ink-2">Pump {p.pumpId || p.id} <span className="font-semibold text-ink-4">· {p.product}</span></div>
@@ -117,7 +117,7 @@ function PumpEodInner() {
                       onCapture={handlePhoto(p.id)}
                       label={`Add Pump ${p.pumpId || p.id} EOD photo`}
                       sub="Camera only — take it with the phone camera"
-                      progress={uploadProgress[key]}
+                      progress={uploadProgress[p.id]}
                     />
                   </div>
                 )
