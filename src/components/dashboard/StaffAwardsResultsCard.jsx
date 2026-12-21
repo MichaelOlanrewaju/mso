@@ -11,6 +11,7 @@ export default function StaffAwardsResultsCard({ username }) {
   const { results, refresh: refreshResults } = useAwardsResults(username, { enabled: started })
   const timeLeft = useCountdown(info && info.active && !info.closed ? info.deadline : null)
   const [busy, setBusy] = useState(false)
+  const [showBallots, setShowBallots] = useState(false)
 
   if (!info) return null
 
@@ -20,6 +21,14 @@ export default function StaffAwardsResultsCard({ username }) {
     setBusy(true)
     await startAwardsPoll(username)
     setBusy(false)
+    refreshAll()
+  }
+  const handleRestart = async () => {
+    if (!window.confirm("Start a new round? This clears every ballot already cast — last round's votes will no longer count, and everyone (including anyone who already voted) can vote again.")) return
+    setBusy(true)
+    await startAwardsPoll(username)
+    setBusy(false)
+    setShowBallots(false)
     refreshAll()
   }
   const handleEnd = async () => {
@@ -68,9 +77,17 @@ export default function StaffAwardsResultsCard({ username }) {
             </div>
           </div>
         </div>
-        {!info.closed && (
+        {!info.closed ? (
           <button type="button" onClick={handleEnd} disabled={busy} className="rounded-[9px] border border-border px-3 py-1.5 text-[11px] font-bold text-ink-2 disabled:opacity-50">
             End now
+          </button>
+        ) : (
+          <button
+            type="button" onClick={handleRestart} disabled={busy}
+            className="rounded-[9px] px-3 py-1.5 text-[11px] font-extrabold text-white disabled:opacity-50"
+            style={{ background: "var(--brand-gradient-btn)" }}
+          >
+            {busy ? "Starting…" : "Start again"}
           </button>
         )}
       </div>
@@ -100,6 +117,38 @@ export default function StaffAwardsResultsCard({ username }) {
             </div>
           )
         })}
+      </div>
+
+      <div className="mt-4 border-t border-border pt-3">
+        <button
+          type="button" onClick={() => setShowBallots(s => !s)}
+          className="flex w-full items-center justify-between text-[12px] font-bold text-ink-2"
+        >
+          <span>Who voted for who ({totalVotes} ballot{totalVotes === 1 ? "" : "s"})</span>
+          <i className={`bi bi-chevron-${showBallots ? "up" : "down"} text-[11px]`} />
+        </button>
+        {showBallots && (
+          <div className="mt-3 space-y-3">
+            {(!results || !results.ballots || results.ballots.length === 0) ? (
+              <div className="text-[11.5px] text-ink-4">No ballots yet</div>
+            ) : (
+              results.ballots.map((b, i) => (
+                <div key={b.voterUsername || i} className="rounded-[12px] bg-surface p-3">
+                  <div className="text-[12px] font-extrabold text-ink">{b.voterName || b.voterUsername}</div>
+                  <div className="text-[10px] uppercase tracking-[0.4px] text-ink-4">{b.voterRole} · {b.voterStation === "mrs" ? "M&M" : "Mobil"}</div>
+                  <div className="mt-2 space-y-1">
+                    {AWARD_CATEGORIES.map(cat => (
+                      <div key={cat.id} className="flex items-center justify-between text-[11.5px]">
+                        <span className="text-ink-3">{cat.title}</span>
+                        <span className="font-bold text-ink">{nomineeName(b.picks[cat.id])}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        )}
       </div>
     </div>
   )

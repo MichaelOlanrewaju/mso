@@ -5,14 +5,19 @@ import { usePageTitle } from "../hooks/usePageTitle"
 import { useAwardsStatus, submitAwardsVote, useCountdown } from "../hooks/useStaffAwards"
 import { AWARD_CATEGORIES, AWARD_NOMINEES } from "../config/staffAwards"
 
-function CategoryPicker({ category, value, onPick }) {
+function CategoryPicker({ category, value, onPick, voterUsername }) {
+  // Nobody votes for themselves — removed from their own ballot entirely
+  // rather than shown-but-disabled, so there's no confusion about why it's
+  // there. The backend rejects a self-vote too, in case of a stale client.
+  const self = String(voterUsername || "").trim().toLowerCase()
+  const options = AWARD_NOMINEES.filter(n => n.id !== self)
   return (
     <div className="mb-5 rounded-[18px] border border-border bg-white p-4">
       <div className="text-[14px] font-extrabold text-ink">{category.title}</div>
       {category.sub && <div className="text-[11px] font-bold uppercase tracking-[0.4px] text-ink-3">{category.sub}</div>}
       <div className="mt-1.5 text-[12px] leading-relaxed text-ink-3">{category.description}</div>
       <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-        {AWARD_NOMINEES.map(n => {
+        {options.map(n => {
           const selected = value === n.id
           return (
             <button
@@ -125,7 +130,7 @@ export default function StaffAwardsVotePage() {
 
       <div className="mx-auto max-w-[640px] px-5 pt-4">
         {AWARD_CATEGORIES.map(cat => (
-          <CategoryPicker key={cat.id} category={cat} value={picks[cat.id]} onPick={(c, id) => setPicks(p => ({ ...p, [c]: id }))} />
+          <CategoryPicker key={cat.id} category={cat} value={picks[cat.id]} onPick={(c, id) => setPicks(p => ({ ...p, [c]: id }))} voterUsername={auth.username} />
         ))}
 
         {error && <div className="mb-4 rounded-[12px] bg-red-light px-4 py-3 text-[12px] font-bold text-red">{error}</div>}
