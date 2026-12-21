@@ -26,6 +26,7 @@ const HERO_STYLES = {
    spreadsheet. */
 const buildQuickActions = station => [
   { icon: "bi-check2-all", bg: "#F0FDF4", color: "#16A34A", label: "Enter Reconciliation", to: `/cashup/${station}` },
+  { icon: "bi-camera-fill", bg: "#FFF7ED", color: "#EA580C", label: "Pump EOD Photos", to: `/pump-eod/${station}` },
   { icon: "bi-receipt-cutoff", bg: "#FEF2F2", color: "#DC2626", label: "Add Expense", to: `/expenses/${station}` },
   { icon: "bi-exclamation-triangle", bg: "#FFF1F2", color: "#DC2626", label: "Report Shortage", to: `/shortage/${station}` },
   { icon: "bi-cash-coin", bg: "#F0FDF4", color: "#16A34A", label: "Report Excess", to: `/excess/${station}` },

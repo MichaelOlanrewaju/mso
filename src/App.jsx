@@ -25,6 +25,7 @@ const ExpensesPage           = lazy(() => import("./pages/ExpensesPage"))
 const SummaryPage            = lazy(() => import("./pages/SummaryPage"))
 const DipPage                = lazy(() => import("./pages/DipPage"))
 const SalesPage              = lazy(() => import("./pages/SalesPage"))
+const PumpEodPage            = lazy(() => import("./pages/PumpEodPage"))
 const PricePage              = lazy(() => import("./pages/PricePage"))
 const LubricantPage = lazy(() => import("./pages/LubricantPage"))
 const ShortagePage           = lazy(() => import("./pages/ShortagePage"))
@@ -137,6 +138,7 @@ export default function App() {
           <Route path="/summary/:station" element={<StationGuard><SummaryPage /></StationGuard>} />
           <Route path="/dip/:station" element={<StationGuard><DipPage /></StationGuard>} />
           <Route path="/sales/:station" element={<StationGuard><SalesPage /></StationGuard>} />
+          <Route path="/pump-eod/:station" element={<StationGuard><PumpEodPage /></StationGuard>} />
           <Route path="/price/:station" element={<StationGuard><PricePage /></StationGuard>} />
           <Route path="/lubricant/:station" element={<StationGuard><LubricantPage /></StationGuard>} />
           <Route path="/shortage/:station" element={<StationGuard><ShortagePage /></StationGuard>} />
