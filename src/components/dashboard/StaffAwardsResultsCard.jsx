@@ -35,20 +35,20 @@ export default function StaffAwardsResultsCard({ username }) {
     return (
       <div className="rounded-[18px] border border-border bg-white p-5">
         <div className="flex items-center gap-2.5">
-          <i className="bi bi-trophy-fill text-[18px]" style={{ color: "var(--brand-primary)" }} />
-          <div className="text-[14px] font-extrabold text-ink">Staff Awards — not started</div>
+          <i className="bi bi-clipboard-check-fill text-[18px]" style={{ color: "var(--brand-primary)" }} />
+          <div className="text-[14px] font-extrabold text-ink">Staff Poll — not started</div>
         </div>
         <div className="mt-2 text-[12px] leading-relaxed text-ink-3">
-          5 categories, 9 nominees (supervisors &amp; cashiers, both stations). Once you start it, every
-          eligible person gets a Vote Now banner on their dashboard and has 24 hours to submit one
-          ballot. Nobody but you ever sees the results.
+          5 questions, 9 people across both stations. Once you start it, every eligible person sees a
+          Staff Poll card on their dashboard and has 24 hours to answer. Only you ever see the
+          results.
         </div>
         <button
           type="button" onClick={handleStart} disabled={busy}
           className="mt-4 rounded-[11px] px-5 py-2.5 text-[13px] font-extrabold text-white disabled:opacity-50"
           style={{ background: "var(--brand-gradient-btn)" }}
         >
-          {busy ? "Starting…" : "Start the vote — opens a 24h window"}
+          {busy ? "Starting…" : "Start the poll — opens a 24h window"}
         </button>
       </div>
     )
@@ -60,9 +60,9 @@ export default function StaffAwardsResultsCard({ username }) {
     <div className="rounded-[18px] border border-border bg-white p-5">
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <i className="bi bi-trophy-fill text-[18px]" style={{ color: "var(--brand-primary)" }} />
+          <i className="bi bi-clipboard-check-fill text-[18px]" style={{ color: "var(--brand-primary)" }} />
           <div>
-            <div className="text-[14px] font-extrabold text-ink">Staff Awards</div>
+            <div className="text-[14px] font-extrabold text-ink">Staff Poll</div>
             <div className="text-[10.5px] text-ink-3">
               {info.closed ? "Voting closed" : `Open · ${timeLeft || "closing…"}`} · {totalVotes} ballot{totalVotes === 1 ? "" : "s"} cast
             </div>

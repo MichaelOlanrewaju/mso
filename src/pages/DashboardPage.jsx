@@ -58,7 +58,7 @@ function delay(step) {
 
 const SECTIONS_CEO = [
   { id: "operations", label: "Operations" },
-  { id: "staff-awards", label: "Staff Awards" },
+  { id: "staff-awards", label: "Staff Poll" },
   { id: "approvals", label: "Approvals" },
   { id: "actions", label: "Quick actions" },
   { id: "performance", label: "Performance" },
@@ -229,7 +229,7 @@ function DashboardInner() {
               <AgoCard status={status} ago={data?.tanks?.ago} agoPrice={data?.agoPrice} />
             </DashboardSection>
 
-            <DashboardSection id="staff-awards" title="Staff Awards" description="Supervisors & cashiers vote; only you see the results" className="mb-8">
+            <DashboardSection id="staff-awards" title="Staff Poll" description="Supervisors & cashiers answer; only you see the results" className="mb-8">
               <StaffAwardsResultsCard username={auth.username} />
             </DashboardSection>
 
