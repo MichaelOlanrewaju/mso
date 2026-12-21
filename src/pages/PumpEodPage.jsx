@@ -35,31 +35,50 @@ function PumpEodInner() {
 
   const pumps = pumpsFor(activeStation())
   const [date, setDate] = useState(todayISO())
-  const [localPhotos, setLocalPhotos] = useState({}) // just-captured, not yet confirmed saved
+  // { [pumpId]: { saved, fileId? (backend-loaded, viewable via lightbox),
+  //               localUrl? (just captured this visit) } } — same shape
+  // PhotoCapture expects, same seeding pattern Dip Entry and Pump Metres
+  // already use, so a photo uploaded earlier (or on a previous visit) is
+  // shown as done, with a working view/lightbox, not just "not uploaded".
+  const [photos, setPhotos] = useState({})
   const [uploadProgress, setUploadProgress] = useState({})
 
   const { status, existingPhotos, loadPhotos, savePhoto } = usePumpEodPhotos(auth.username)
 
   useEffect(() => {
-    setLocalPhotos({}) // switching dates — don't carry a just-captured photo from one date onto another
     loadPhotos(date)
   }, [loadPhotos, date])
+
+  // Seed viewable thumbnails from what's already saved on the backend for
+  // this date — without this, an already-uploaded photo looks identical
+  // to a never-uploaded one after navigating away and back, or after
+  // switching dates, with no way to open and check it.
+  useEffect(() => {
+    if (status !== "ready") return
+    const seeded = {}
+    pumps.forEach(p => {
+      const existing = existingPhotos[`${p.id}__${SESSION}`]
+      if (existing) seeded[p.id] = { saved: true, fileId: existing.fileId }
+    })
+    setPhotos(seeded)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status, date, existingPhotos])
 
   if (auth.loading || !auth.user) {
     return <div className="min-h-screen bg-pagebg" />
   }
 
   const handlePhoto = (pumpKey) => (dataUrl, mimeType) => {
-    setLocalPhotos(prev => ({ ...prev, [pumpKey]: { localUrl: dataUrl, saved: false } }))
+    setPhotos(prev => ({ ...prev, [pumpKey]: { localUrl: dataUrl, saved: false } }))
     savePhoto(date, SESSION, pumpKey, dataUrl, mimeType, pct => {
       setUploadProgress(prev => ({ ...prev, [pumpKey]: pct }))
     }).then(res => {
       setUploadProgress(prev => ({ ...prev, [pumpKey]: 100 }))
       if (res && res.ok) {
-        setLocalPhotos(prev => ({ ...prev, [pumpKey]: { localUrl: dataUrl, saved: true } }))
+        setPhotos(prev => ({ ...prev, [pumpKey]: { localUrl: dataUrl, saved: true } }))
         toast.showToast("Saved", "Pump EOD photo uploaded", "ok")
       } else {
-        setLocalPhotos(prev => {
+        setPhotos(prev => {
           const next = { ...prev }
           delete next[pumpKey]
           return next
@@ -108,7 +127,7 @@ function PumpEodInner() {
             </div>
             <div className="divide-y divide-surface px-4">
               {pumps.map(p => {
-                const photo = localPhotos[p.id] || existingPhotos[`${p.id}__${SESSION}`]
+                const photo = photos[p.id]
                 return (
                   <div key={p.id} className="py-3">
                     <div className="mb-1 text-[12.5px] font-bold text-ink-2">Pump {p.pumpId || p.id} <span className="font-semibold text-ink-4">· {p.product}</span></div>
