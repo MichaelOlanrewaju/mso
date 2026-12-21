@@ -166,7 +166,6 @@ export default function CashupRundown({ report, date }) {
       </Section>
 
       <Section title="Notes & proof">
-        <Line label="POS proof photo" value={report.pos_proof_file_id ? "Attached" : "Not attached"} tone={report.pos_proof_file_id ? "green" : "red"} />
         <Line label="Bank proof photo" value={report.bank_proof_file_id ? "Attached" : "Not attached"} tone={report.bank_proof_file_id ? "green" : undefined} />
         {report.remarks ? <div className="mt-1.5 rounded-[10px] bg-surface p-2.5 text-[12px] text-ink-3">{report.remarks}</div> : <div className="text-[11.5px] text-ink-4">No remarks</div>}
       </Section>

@@ -1,5 +1,4 @@
 import React, { useState } from "react"
-import ProofPhotoButton from "../components/cashup/ProofPhotoButton"
 import { activeStation } from "../utils/station"
 import { getStation } from "../config/stations"
 import { useNavigate } from "react-router-dom"
@@ -76,7 +75,6 @@ function CashupInner() {
 
   const {
     date, setDate,
-    posProofFileId, posProofUploading, uploadPosProof,
     expected, loadingExpected, refreshExpected,
     posMP, setPosMP, posZM, setPosZM, cashAmt, setCashAmt,
     trfMP, setTrfMP, trfZBAmelia, setTrfZBAmelia, trfFCMBTruck, setTrfFCMBTruck, trfFCMBMD, setTrfFCMBMD, trfTotal,
@@ -322,13 +320,6 @@ function CashupInner() {
             <SectionCard title="POS Terminals">
               <MoneyRow label="MP Terminal" sub="Total POS (M.P)" value={posMP} onChange={setPosMP} charge={mpCharge} net={mpNet} />
               <MoneyRow label="ZM Terminal" sub="Total POS (Z.M)" value={posZM} onChange={setPosZM} charge={zmCharge} net={zmNet} />
-              <div className="border-t border-surface">
-                <ProofPhotoButton
-                  label="Moniepoint settlement proof"
-                  hint="Photo of today's settlement summary"
-                  fileId={posProofFileId} uploading={posProofUploading} onCapture={uploadPosProof}
-                />
-              </div>
             </SectionCard>
 
             <SectionCard title="Bank Transfers">

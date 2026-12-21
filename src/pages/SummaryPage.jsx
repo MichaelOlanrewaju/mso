@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from "react"
-import ProofPhotoViewer from "../components/cashup/ProofPhotoViewer"
 import { getStation, tanksFor, pumpsFor } from "../config/stations"
 import { useNavigate } from "react-router-dom"
 import SafeAreaDebug from "../components/ui/SafeAreaDebug"
@@ -976,11 +975,6 @@ function SummaryInner() {
                     ))}
                   </div>
                   <div className="mt-5 flex items-center justify-between rounded-[15px] bg-slate-50 px-3.5 py-3"><span className="text-[10px] font-extrabold uppercase tracking-[0.6px] text-slate-400">Total collected</span><span className="ftk-mono text-[15px] font-black text-slate-900">{naira(paymentTotal)}</span></div>
-                  {report.pos_proof_file_id && (
-                    <div className="mt-3 flex flex-wrap gap-2 border-t border-slate-100 pt-3 print:hidden">
-                      <ProofPhotoViewer label="Moniepoint proof" fileId={report.pos_proof_file_id} />
-                    </div>
-                  )}
                 </SummarySection>
               </div>
 
