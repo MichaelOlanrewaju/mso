@@ -23,8 +23,8 @@ export default function StaffAwardsBanner({ username, role }) {
           <i className="bi bi-check-circle-fill text-[18px] text-green" />
         </div>
         <div className="min-w-0 flex-1">
-          <div className="text-[13.5px] font-extrabold text-ink">Staff Awards — vote recorded</div>
-          <div className="text-[11.5px] text-ink-3">Thanks for voting. Results are for management only.</div>
+          <div className="text-[13.5px] font-extrabold text-ink">Staff Poll — response recorded</div>
+          <div className="text-[11.5px] text-ink-3">Thanks for your input. Responses are for management only.</div>
         </div>
       </div>
     )
@@ -40,11 +40,11 @@ export default function StaffAwardsBanner({ username, role }) {
       style={{ borderColor: "color-mix(in srgb, var(--brand-accent) 35%, transparent)", background: "color-mix(in srgb, var(--brand-accent) 8%, white)" }}
     >
       <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full" style={{ background: "color-mix(in srgb, var(--brand-accent) 18%, white)" }}>
-        <i className="bi bi-trophy-fill text-[18px]" style={{ color: "var(--brand-primary)" }} />
+        <i className="bi bi-clipboard-check-fill text-[18px]" style={{ color: "var(--brand-primary)" }} />
       </div>
       <div className="min-w-0 flex-1">
-        <div className="text-[13.5px] font-extrabold text-ink">Staff Awards — vote now</div>
-        <div className="text-[11.5px] text-ink-3">Pick who stood out this year{timeLeft ? ` · ${timeLeft}` : ""}</div>
+        <div className="text-[13.5px] font-extrabold text-ink">Staff Poll</div>
+        <div className="text-[11.5px] text-ink-3">A few quick questions about the team{timeLeft ? ` · ${timeLeft}` : ""}</div>
       </div>
       <i className="bi bi-chevron-right" style={{ color: "var(--brand-primary)" }} />
     </button>

@@ -44,7 +44,7 @@ function CategoryPicker({ category, value, onPick }) {
 
 export default function StaffAwardsVotePage() {
   const auth = useAuth({ requireAuth: true })
-  usePageTitle("Staff Awards")
+  usePageTitle("Staff Poll")
   const navigate = useNavigate()
   const eligible = auth.role === "supervisor" || auth.role === "cashier"
   const { status, info, refresh } = useAwardsStatus(eligible ? auth.username : null)
@@ -75,8 +75,8 @@ export default function StaffAwardsVotePage() {
         <div className="flex h-14 w-14 items-center justify-center rounded-full bg-green-light">
           <i className="bi bi-check-circle-fill text-[26px] text-green" />
         </div>
-        <div className="mt-4 text-[16px] font-extrabold text-ink">Vote recorded — thank you</div>
-        <div className="mt-1.5 max-w-[280px] text-[12.5px] text-ink-3">Your ballot is final and can't be changed. Results are for management only.</div>
+        <div className="mt-4 text-[16px] font-extrabold text-ink">Response recorded — thank you</div>
+        <div className="mt-1.5 max-w-[280px] text-[12.5px] text-ink-3">Your answers are final and can't be changed. Results are for management only.</div>
         <button type="button" onClick={() => navigate(-1)} className="mt-6 rounded-[11px] px-5 py-2.5 text-[13px] font-bold text-white" style={{ background: "var(--brand-gradient-btn)" }}>Back to dashboard</button>
       </div>
     )
@@ -86,8 +86,8 @@ export default function StaffAwardsVotePage() {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-pagebg px-5 text-center">
         <i className="bi bi-hourglass-bottom mb-3 text-[28px] text-ink-4" />
-        <div className="text-[14px] font-bold text-ink">{!info.active ? "Voting hasn't opened yet" : "Voting has closed"}</div>
-        <div className="mt-1.5 max-w-[260px] text-[12px] text-ink-3">Check back on your dashboard — you'll see a Vote Now banner the moment it's open.</div>
+        <div className="text-[14px] font-bold text-ink">{!info.active ? "Poll hasn't opened yet" : "Poll has closed"}</div>
+        <div className="mt-1.5 max-w-[260px] text-[12px] text-ink-3">Check back on your dashboard — you'll see a banner the moment it's open.</div>
         <button type="button" onClick={() => navigate(-1)} className="mt-6 rounded-[11px] border border-border px-4 py-2 text-[12.5px] font-bold text-ink-2">Back</button>
       </div>
     )
@@ -117,8 +117,8 @@ export default function StaffAwardsVotePage() {
             <i className="bi bi-arrow-left" />
           </button>
           <div className="min-w-0">
-            <div className="text-[15px] font-extrabold text-ink">Staff Awards</div>
-            <div className="text-[10.5px] text-ink-3">{timeLeft ? `Voting closes in ${timeLeft}` : "Pick one person per category"}</div>
+            <div className="text-[15px] font-extrabold text-ink">Staff Poll</div>
+            <div className="text-[10.5px] text-ink-3">{timeLeft ? `Poll closes in ${timeLeft}` : "Pick one person per category"}</div>
           </div>
         </div>
       </div>
@@ -137,7 +137,7 @@ export default function StaffAwardsVotePage() {
           className="w-full rounded-[13px] py-3.5 text-[14px] font-extrabold text-white disabled:opacity-40"
           style={{ background: "var(--brand-gradient-btn)" }}
         >
-          {submitting ? "Submitting…" : allPicked ? "Submit my vote" : `Pick someone for all ${AWARD_CATEGORIES.length} categories`}
+          {submitting ? "Submitting…" : allPicked ? "Submit my answers" : `Pick someone for all ${AWARD_CATEGORIES.length} categories`}
         </button>
         <div className="mt-3 text-center text-[10.5px] text-ink-4">This can only be submitted once — double-check before you tap submit.</div>
       </div>
