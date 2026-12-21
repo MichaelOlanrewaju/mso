@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react"
+import BootStall from "../components/ui/BootStall"
 import { activeStation } from "../utils/station"
 import { getStation } from "../config/stations"
 import { useNavigate, useSearchParams } from "react-router-dom"
@@ -945,7 +946,7 @@ export default function PayrollPage() {
   const isGM    = auth.isGM
   const isOwner = auth.isOwner || auth.role === "ceo" || auth.role === "owner" || auth.username === "owner"
 
-  if (auth.loading || !auth.user) return <div className="min-h-screen bg-pagebg" />
+  if (auth.loading || !auth.user) return <BootStall />
   if (isGM)    return <GMView auth={auth} navigate={navigate} />
   if (isOwner) return <OwnerView auth={auth} navigate={navigate} />
 

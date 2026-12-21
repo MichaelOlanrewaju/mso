@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react"
+import BootStall from "../components/ui/BootStall"
 import { litres } from "../utils/format"
 import { getStation } from "../config/stations"
 import { useNavigate } from "react-router-dom"
@@ -46,7 +47,7 @@ export default function OrdersPage() {
 
   useEffect(() => { load() }, [load])
 
-  if (auth.loading || !auth.user) return <div className="min-h-screen bg-pagebg" />
+  if (auth.loading || !auth.user) return <BootStall />
 
   const handleSave = async () => {
     if (!form.product) { setFeedback({ ok: false, text: "Product is required." }); return }

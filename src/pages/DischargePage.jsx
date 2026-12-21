@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react"
+import BootStall from "../components/ui/BootStall"
 import { getStation, tanksFor } from "../config/stations"
 import { useNavigate } from "react-router-dom"
 import SafeAreaDebug from "../components/ui/SafeAreaDebug"
@@ -472,7 +473,7 @@ export default function DischargePage() {
   }, [visibleRecords, showPriced])
 
 
-  if (auth.loading || !auth.user) return <div className="min-h-screen bg-pagebg" />
+  if (auth.loading || !auth.user) return <BootStall />
 
   const doSubmitDischarge = async () => {
     setConfirmOpen(false)

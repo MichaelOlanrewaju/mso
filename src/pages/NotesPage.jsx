@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react"
+import BootStall from "../components/ui/BootStall"
 import { Navigate, useNavigate, useParams } from "react-router-dom"
 import Sidebar from "../components/layout/Sidebar"
 import Topbar from "../components/layout/Topbar"
@@ -365,7 +366,7 @@ function NotesInner({ auth }) {
 
 export default function NotesPage() {
   const auth = useAuth({ requireAuth: true })
-  if (auth.loading || !auth.user) return <div className="min-h-screen bg-surface" />
+  if (auth.loading || !auth.user) return <BootStall className="min-h-screen bg-surface" />
   if (!auth.isOwner && !auth.isGM) {
     return <Navigate to={dashboardPathFor({ role: auth.role, station: auth.station })} replace />
   }

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react"
+import BootStall from "../components/ui/BootStall"
 import { useNavigate } from "react-router-dom"
 import SafeAreaDebug from "../components/ui/SafeAreaDebug"
 import { PrintHeader } from "../components/ui/PrintElements"
@@ -102,7 +103,7 @@ export default function DischargeReportPage() {
   const [from, to] = rangeFor(mode, anchor, custom)
   const { loading, error, data, reload } = useReport(from, to)
 
-  if (auth.loading || !auth.user) return <div className="min-h-screen bg-pagebg" />
+  if (auth.loading || !auth.user) return <BootStall />
 
   const step = dir => setAnchor(a => {
     const d = new Date(a)

@@ -1,4 +1,5 @@
 import React from "react"
+import BootStall from "../components/ui/BootStall"
 import { canLogBankDeposit } from "../hooks/useBankDeposits"
 import { useNavigate } from "react-router-dom"
 import { useAuth } from "../hooks/useAuth"
@@ -82,7 +83,7 @@ export default function SupervisorDashboardPage() {
   usePageTitle("Dashboard — Supervisor")
 
   if (auth.loading || !auth.user) {
-    return <div className="fintech-dark min-h-screen" />
+    return <BootStall className="fintech-dark min-h-screen" dark />
   }
 
   const pms = (data && data.tanks && data.tanks.pms) || []

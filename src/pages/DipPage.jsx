@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react"
+import BootStall from "../components/ui/BootStall"
 import { litres, litresValue } from "../utils/format"
 import { useNavigate } from "react-router-dom"
 import { ToastProvider, useToast } from "../components/layout/ToastProvider"
@@ -103,7 +104,7 @@ function DipInner() {
   }, [current])
 
   if (auth.loading || !auth.user) {
-    return <div className="min-h-screen bg-pagebg" />
+    return <BootStall />
   }
 
   /* This is the actual fix, not just a submit-time guard rail — tracing

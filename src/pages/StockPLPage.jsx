@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react"
+import BootStall from "../components/ui/BootStall"
 import { getStation } from "../config/stations"
 import { useNavigate } from "react-router-dom"
 import SafeAreaDebug from "../components/ui/SafeAreaDebug"
@@ -279,7 +280,7 @@ export default function StockPLPage() {
      it here stops the effect above from ever firing with an unresolved
      auth.username in the first place. */
   if (auth.loading || !auth.user) {
-    return <div className="min-h-screen bg-surface" />
+    return <BootStall className="min-h-screen bg-surface" />
   }
 
   return (

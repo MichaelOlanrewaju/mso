@@ -1,4 +1,5 @@
 import React, { useState } from "react"
+import BootStall from "../components/ui/BootStall"
 import CashupApprovalPreview from "../components/dashboard/CashupApprovalPreview"
 import CashAtHandCard from "../components/dashboard/CashAtHandCard"
 import DischargeEditToggleCard from "../components/dashboard/DischargeEditToggleCard"
@@ -100,7 +101,7 @@ function DashboardInner() {
   usePageTitle(`Dashboard — ${getStation(activeStation()).name}`)
 
   if (auth.loading || !auth.user) {
-    return <div className="min-h-screen bg-pagebg" />
+    return <BootStall />
   }
 
   /* Each action refreshes the dashboard on success, so the acted-on item leaves

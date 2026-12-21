@@ -1,4 +1,5 @@
 import React, { useState } from "react"
+import BootStall from "../components/ui/BootStall"
 import CashupApprovalPreview from "../components/dashboard/CashupApprovalPreview"
 import CashAtHandCard from "../components/dashboard/CashAtHandCard"
 import Sidebar from "../components/layout/Sidebar"
@@ -85,7 +86,7 @@ function GMInner() {
   usePageTitle("Dashboard — GM")
 
   if (auth.loading || !auth.user) {
-    return <div className="min-h-screen bg-pagebg" />
+    return <BootStall />
   }
 
 

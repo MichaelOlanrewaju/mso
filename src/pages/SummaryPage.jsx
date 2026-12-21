@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react"
+import BootStall from "../components/ui/BootStall"
 import { getStation, tanksFor, pumpsFor } from "../config/stations"
 import { useNavigate } from "react-router-dom"
 import SafeAreaDebug from "../components/ui/SafeAreaDebug"
@@ -717,7 +718,7 @@ function SummaryInner() {
   const themeVars = { "--ftk-cyan": "var(--brand-accent-dark)", "--ftk-violet": "var(--brand-primary)" }
 
   if (auth.loading || !auth.user) {
-    return <div className="fintech-dark min-h-screen" style={{ ...themeVars }} />
+    return <BootStall className="fintech-dark min-h-screen" style={{ ...themeVars }} dark />
   }
 
   const handlePrint = async () => {

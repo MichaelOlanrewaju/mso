@@ -1,3 +1,4 @@
+import BootStall from "../components/ui/BootStall"
 import { BUILD_ID } from "../utils/buildInfo"
 import React, { useEffect, useRef, useState } from "react"
 import { getStation } from "../config/stations"
@@ -115,7 +116,7 @@ export default function ProfilePage() {
       .catch(() => setLoadingProfile(false))
   }, [auth.username])
 
-  if (auth.loading || !auth.user) return <div className="min-h-screen bg-pagebg" />
+  if (auth.loading || !auth.user) return <BootStall />
 
   const saveInfo = async () => {
     if (!name.trim()) { setInfoFeedback({ type: "error", text: "Name can't be empty." }); return }

@@ -1,4 +1,5 @@
 import React, { useState } from "react"
+import BootStall from "../components/ui/BootStall"
 import { useNavigate } from "react-router-dom"
 import SafeAreaDebug from "../components/ui/SafeAreaDebug"
 import { useAuth, dashboardPathFor } from "../hooks/useAuth"
@@ -28,7 +29,7 @@ export default function StationAssignmentPage() {
   const { staff, status, savingUser, reassign } = useStationAssignment(auth.username)
   const [feedback, setFeedback] = useState(null)
 
-  if (auth.loading || !auth.user) return <div className="min-h-screen bg-pagebg" />
+  if (auth.loading || !auth.user) return <BootStall />
 
   /* GM and owner only — this is an operational control over who works where. */
   const allowed = auth.role === "owner" || auth.role === "ceo" || auth.role === "gm"

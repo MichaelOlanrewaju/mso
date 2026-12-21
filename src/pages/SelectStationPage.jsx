@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react"
+import BootStall from "../components/ui/BootStall"
 import { litres, litresValue } from "../utils/format"
 import { tanksFor, isConnected } from "../config/stations"
 import { setActiveStation } from "../utils/station"
@@ -97,7 +98,7 @@ export default function SelectStationPage() {
   }, [])
 
   if (auth.loading || !auth.user) {
-    return <div className="min-h-screen bg-[#0A0E1A]" />
+    return <BootStall className="min-h-screen bg-[#0A0E1A]" dark />
   }
 
   const selectStation = station => {

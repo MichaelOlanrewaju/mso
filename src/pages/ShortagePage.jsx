@@ -1,4 +1,5 @@
 import React, { useState } from "react"
+import BootStall from "../components/ui/BootStall"
 import { activeStation } from "../utils/station"
 import { getStation } from "../config/stations"
 import { useNavigate } from "react-router-dom"
@@ -43,7 +44,7 @@ export default function ShortagePage() {
   const [feedback, setFeedback] = useState(null)
 
   if (auth.loading || !auth.user) {
-    return <div className="min-h-screen bg-pagebg" />
+    return <BootStall />
   }
 
   // Repayments are matched to an attendant's outstanding shortages FIFO at

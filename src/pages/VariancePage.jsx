@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react"
+import BootStall from "../components/ui/BootStall"
 import { getStation } from "../config/stations"
 import { useNavigate } from "react-router-dom"
 import SafeAreaDebug from "../components/ui/SafeAreaDebug"
@@ -41,7 +42,7 @@ export default function VariancePage() {
 
   useEffect(() => { load() }, [load])
 
-  if (auth.loading || !auth.user) return <div className="min-h-screen bg-pagebg" />
+  if (auth.loading || !auth.user) return <BootStall />
 
   const totalVariance = data.reduce((s,r) => s + (r.variance||0), 0)
 

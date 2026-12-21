@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react"
+import BootStall from "../components/ui/BootStall"
 import { useNavigate } from "react-router-dom"
 import SafeAreaDebug from "../components/ui/SafeAreaDebug"
 import { useAuth, dashboardPathFor } from "../hooks/useAuth"
@@ -291,7 +292,7 @@ export default function StockBatchesPage() {
   usePageTitle("Fuel Deliveries")
 
   if (auth.loading || !auth.user) {
-    return <div className="min-h-screen bg-surface" />
+    return <BootStall className="min-h-screen bg-surface" />
   }
 
   return (

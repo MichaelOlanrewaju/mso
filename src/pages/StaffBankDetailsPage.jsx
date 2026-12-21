@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react"
+import BootStall from "../components/ui/BootStall"
 import { useNavigate } from "react-router-dom"
 import { useAuth, dashboardPathFor } from "../hooks/useAuth"
 import { usePageTitle } from "../hooks/usePageTitle"
@@ -55,7 +56,7 @@ export default function StaffBankDetailsPage() {
       </div>
     )
   }
-  if (auth.loading || !auth.user) return <div className="min-h-screen bg-pagebg" />
+  if (auth.loading || !auth.user) return <BootStall />
 
   const copyToClipboard = (text, key) => {
     navigator.clipboard?.writeText(text)

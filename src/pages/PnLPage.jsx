@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react"
+import BootStall from "../components/ui/BootStall"
 import { getStation } from "../config/stations"
 import { useNavigate } from "react-router-dom"
 import SafeAreaDebug from "../components/ui/SafeAreaDebug"
@@ -191,7 +192,7 @@ export default function PnLPage() {
 
   useEffect(() => { load() }, [load])
 
-  if (auth.loading || !auth.user) return <div className="min-h-screen bg-pagebg" />
+  if (auth.loading || !auth.user) return <BootStall />
   if (!auth.isGM && !auth.isOwner && auth.role !== "ceo" && auth.role !== "owner") {
     return <div className="flex min-h-screen items-center justify-center"><div className="text-[14px] font-bold text-ink">Restricted to GM and Owner.</div></div>
   }

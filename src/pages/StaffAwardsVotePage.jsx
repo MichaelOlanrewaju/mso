@@ -1,4 +1,5 @@
 import React, { useState } from "react"
+import BootStall from "../components/ui/BootStall"
 import { useNavigate } from "react-router-dom"
 import { useAuth } from "../hooks/useAuth"
 import { usePageTitle } from "../hooks/usePageTitle"
@@ -60,7 +61,7 @@ export default function StaffAwardsVotePage() {
   const [error, setError] = useState("")
   const [done, setDone] = useState(false)
 
-  if (auth.loading || !auth.user) return <div className="min-h-screen bg-pagebg" />
+  if (auth.loading || !auth.user) return <BootStall />
 
   if (!eligible) {
     return (

@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState, useCallback } from "react"
+import BootStall from "../components/ui/BootStall"
 import { canViewBankDeposits } from "../hooks/useBankDeposits"
 import { getStation } from "../config/stations"
 import { useNavigate } from "react-router-dom"
@@ -662,7 +663,7 @@ function ChatInner() {
     readLocally.has(c.conversationId) ? { ...c, unread: 0 } : c
   )
 
-  if (auth.loading || !auth.user) return <div className="min-h-screen bg-pagebg" />
+  if (auth.loading || !auth.user) return <BootStall />
 
   /* Opening a chat clears its badge on the spot. The read cursor is written
      server-side by useChat, but the inbox only re-polls every 20s — without

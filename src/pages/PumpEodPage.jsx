@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react"
+import BootStall from "../components/ui/BootStall"
 import { useNavigate } from "react-router-dom"
 import { ToastProvider, useToast } from "../components/layout/ToastProvider"
 import SafeAreaDebug from "../components/ui/SafeAreaDebug"
@@ -65,7 +66,7 @@ function PumpEodInner() {
   }, [status, date, existingPhotos])
 
   if (auth.loading || !auth.user) {
-    return <div className="min-h-screen bg-pagebg" />
+    return <BootStall />
   }
 
   const handlePhoto = (pumpKey) => (dataUrl, mimeType) => {

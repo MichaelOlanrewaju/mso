@@ -1,4 +1,5 @@
 import React, { useState } from "react"
+import BootStall from "../components/ui/BootStall"
 import { activeStation } from "../utils/station"
 import { getStation } from "../config/stations"
 import { useNavigate, useSearchParams } from "react-router-dom"
@@ -30,7 +31,7 @@ function ExpensesInner() {
   const [confirmDeleteRow, setConfirmDeleteRow] = useState(null)
 
   if (auth.loading || !auth.user) {
-    return <div className="min-h-screen bg-pagebg" />
+    return <BootStall />
   }
 
   const handleAdd = async () => {

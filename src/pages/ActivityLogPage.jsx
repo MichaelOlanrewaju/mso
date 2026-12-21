@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react"
+import BootStall from "../components/ui/BootStall"
 import { getStation } from "../config/stations"
 import { useNavigate } from "react-router-dom"
 import SafeAreaDebug from "../components/ui/SafeAreaDebug"
@@ -64,7 +65,7 @@ export default function ActivityLogPage() {
 
   useEffect(() => { load() }, [load])
 
-  if (auth.loading || !auth.user) return <div className="min-h-screen bg-pagebg" />
+  if (auth.loading || !auth.user) return <BootStall />
 
   // Read-only audit tool — Owner/GM only, same boundary as everything else
   // that isn't a floor-operations task.

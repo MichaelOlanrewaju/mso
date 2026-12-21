@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react"
+import BootStall from "../components/ui/BootStall"
 import { useNavigate } from "react-router-dom"
 import { useAuth, dashboardPathFor } from "../hooks/useAuth"
 import { useAdminDayRecord, useAdminOverview } from "../hooks/useAdminDayRecord"
@@ -71,7 +72,7 @@ function AdminInner() {
     setViewMode("detail")
   }
 
-  if (auth.loading || !auth.user) return <div className="min-h-screen bg-pagebg" />
+  if (auth.loading || !auth.user) return <BootStall />
 
   const isAdmin = ["ceo", "owner", "gm"].includes(auth.role)
   if (!isAdmin) {

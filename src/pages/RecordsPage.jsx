@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react"
+import BootStall from "../components/ui/BootStall"
 import Sidebar from "../components/layout/Sidebar"
 import OpsContextStrip from "../components/ui/system/OpsContextStrip"
 import Topbar from "../components/layout/Topbar"
@@ -195,7 +196,7 @@ function RecordsInner() {
   usePageTitle(`Records — ${getStation(activeStation()).name}`)
 
   if (auth.loading || !auth.user) {
-    return <div className="min-h-screen bg-pagebg" />
+    return <BootStall />
   }
 
   const handleExport = async () => {

@@ -1,4 +1,5 @@
 import React, { useState } from "react"
+import BootStall from "../components/ui/BootStall"
 import { useNavigate } from "react-router-dom"
 import SafeAreaDebug from "../components/ui/SafeAreaDebug"
 import { useAuth, dashboardPathFor } from "../hooks/useAuth"
@@ -33,7 +34,7 @@ export default function PriceCorrectionPage() {
   const [newPrice, setNewPrice] = useState("")
   const [feedback, setFeedback] = useState(null)
 
-  if (auth.loading || !auth.user) return <div className="min-h-screen bg-pagebg" />
+  if (auth.loading || !auth.user) return <BootStall />
 
   /* Rewriting historical sales is an owner-level act — it changes what the
      books say happened. Not a GM decision. */

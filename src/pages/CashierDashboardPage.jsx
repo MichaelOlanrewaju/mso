@@ -1,4 +1,5 @@
 import React, { useState } from "react"
+import BootStall from "../components/ui/BootStall"
 import { activeStation } from "../utils/station"
 import { getStation } from "../config/stations"
 import { useNavigate } from "react-router-dom"
@@ -46,7 +47,7 @@ function CashierInner() {
   usePageTitle(`Cashier — ${getStation(activeStation()).name}`)
 
   if (auth.loading || !auth.user) {
-    return <div className="min-h-screen bg-pagebg" />
+    return <BootStall />
   }
 
   const gt = Number(data?.grandTotal || 0)

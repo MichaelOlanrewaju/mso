@@ -1,4 +1,5 @@
 import React, { useState } from "react"
+import BootStall from "../components/ui/BootStall"
 import { activeStation } from "../utils/station"
 import { getStation } from "../config/stations"
 import { useNavigate } from "react-router-dom"
@@ -61,7 +62,7 @@ export default function AddStaffPage() {
   const [confirmDeleteStaff, setConfirmDeleteStaff] = useState(null) // the staff object pending delete confirmation
   const [deleting, setDeleting] = useState(false)
 
-  if (auth.loading || !auth.user) return <div className="min-h-screen bg-pagebg" />
+  if (auth.loading || !auth.user) return <BootStall />
 
   if (!auth.isGM && !auth.isOwner) {
     return (

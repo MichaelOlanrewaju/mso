@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react"
+import BootStall from "../components/ui/BootStall"
 import { getStation } from "../config/stations"
 import { useNavigate } from "react-router-dom"
 import SafeAreaDebug from "../components/ui/SafeAreaDebug"
@@ -44,7 +45,7 @@ export default function DebtorsPage() {
 
   useEffect(() => { load() }, [load])
 
-  if (auth.loading || !auth.user) return <div className="min-h-screen bg-pagebg" />
+  if (auth.loading || !auth.user) return <BootStall />
 
   const handleSave = async () => {
     if (!form.customerName || !form.amount) { setFeedback({ ok: false, text: "Customer name and amount are required." }); return }
