@@ -6,8 +6,7 @@ const SCRIPT_URL = import.meta.env.VITE_SCRIPT_URL
 /* The station now comes from the signed-in user's session, not from a
    build-time env var — one deployment serves both MSO and M&M. */
 import { activeStation } from "../utils/station"
-const MP_RATE = 0.003
-const ZM_RATE = 0.003
+import { mpRateFor, ZM_RATE } from "../config/stations"
 
 function todayISO() {
   return toLocalISO(new Date())
@@ -280,12 +279,13 @@ export function useCashupData(username, name, initialDate) {
      getDailyReport. Cash-up can't create or lose an expense; it can only
      see what's actually on record. */
   const totalExpenses = existingExpenses.reduce((s, e) => s + (Number(e.amount) || 0), 0)
-  const mpCharge = Math.round(mp * MP_RATE)
+  const mpRate = mpRateFor(activeStation())
+  const mpCharge = Math.round(mp * mpRate)
   const zmCharge = Math.round(zm * ZM_RATE)
-  // TRF (M.P) carries the same 0.3% charge as the MP terminal itself —
+  // TRF (M.P) carries the same charge as the MP terminal itself —
   // both are M.P-linked, so this rolls into the same "POS charges (MP)"
   // total rather than being tracked as a separate transfer fee.
-  const trfMPCharge = Math.round(trfMPNum * MP_RATE)
+  const trfMPCharge = Math.round(trfMPNum * mpRate)
   const mpNet = mp - mpCharge
   const zmNet = zm - zmCharge
   const trfMPNet = trfMPNum - trfMPCharge

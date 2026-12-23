@@ -66,6 +66,7 @@ export const STATIONS = {
     name: "M&M Oil and Gas",
     legalName: "M&M Oil and Gas Ltd",
     short: "M&M",
+    mpRate: 0.0025,   // Moniepoint charge at M&M only (CEO, 23 Dec 2026)
     theme: {
       primary: "#5f1f33",   // wine
       accent: "#eaaa18",    // gold
@@ -162,6 +163,11 @@ export const STATION_KEYS = Object.keys(STATIONS)
    records (chat, bank deposits, assignments, comparisons) lists these. */
 export const CONNECTED_KEYS = STATION_KEYS.filter(k => STATIONS[k].connected !== false)
 export const isConnected = key => STATIONS[String(key || "").toLowerCase()]?.connected !== false
+
+/* Terminal charges. Moniepoint is 0.3% unless a station sets its own mpRate. */
+export const ZM_RATE = 0.003
+export const mpRateFor = key => getStation(key).mpRate ?? 0.003
+export const percent = rate => `${Number((rate * 100).toFixed(3))}%`
 
 export function getStation(key) {
   return STATIONS[String(key || "").toLowerCase()] || STATIONS.mso

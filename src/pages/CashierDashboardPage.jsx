@@ -1,7 +1,7 @@
 import React, { useState } from "react"
 import BootStall from "../components/ui/BootStall"
 import { activeStation } from "../utils/station"
-import { getStation } from "../config/stations"
+import { getStation, mpRateFor, percent, ZM_RATE } from "../config/stations"
 import { useNavigate } from "react-router-dom"
 import { ToastProvider } from "../components/layout/ToastProvider"
 import SafeAreaDebug from "../components/ui/SafeAreaDebug"
@@ -55,8 +55,8 @@ function CashierInner() {
   const posZM = Number(data?.posZM || 0)
   const cash = Number(data?.cash || 0)
   const expenses = Number(data?.expenses || 0)
-  const mpCharge = Number(data?.posMPCharge || Math.round(posMP * 0.0025))
-  const zmCharge = Number(data?.posZMCharge || Math.round(posZM * 0.003))
+  const mpCharge = Number(data?.posMPCharge || Math.round(posMP * mpRateFor(activeStation())))
+  const zmCharge = Number(data?.posZMCharge || Math.round(posZM * ZM_RATE))
   const mpNet = posMP - mpCharge
   const zmNet = posZM - zmCharge
   const gross = posMP + posZM + cash
@@ -162,7 +162,7 @@ function CashierInner() {
                 <span className="h-2.5 w-2.5 flex-shrink-0 rounded-[3px]" style={{ background: "var(--brand-accent-dark)" }} />
                 <div>
                   <div className="text-[13px] font-semibold text-ink">POS — MP Terminal</div>
-                  <div className="text-[10.5px] text-ink-4">0.25% charge applies</div>
+                  <div className="text-[10.5px] text-ink-4">{percent(mpRateFor(activeStation()))} charge applies</div>
                 </div>
               </div>
               <div className="text-right">
@@ -176,7 +176,7 @@ function CashierInner() {
                 <span className="h-2.5 w-2.5 flex-shrink-0 rounded-[3px]" style={{ background: "#7C3AED" }} />
                 <div>
                   <div className="text-[13px] font-semibold text-ink">POS — ZM Terminal</div>
-                  <div className="text-[10.5px] text-ink-4">0.30% charge applies</div>
+                  <div className="text-[10.5px] text-ink-4">{percent(ZM_RATE)} charge applies</div>
                 </div>
               </div>
               <div className="text-right">

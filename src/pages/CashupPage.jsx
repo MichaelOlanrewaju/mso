@@ -1,7 +1,7 @@
 import React, { useState } from "react"
 import BootStall from "../components/ui/BootStall"
 import { activeStation } from "../utils/station"
-import { getStation } from "../config/stations"
+import { getStation, mpRateFor, percent, ZM_RATE } from "../config/stations"
 import { useNavigate } from "react-router-dom"
 import { ToastProvider, useToast } from "../components/layout/ToastProvider"
 import SafeAreaDebug from "../components/ui/SafeAreaDebug"
@@ -153,7 +153,7 @@ function CashupInner() {
     { label: "POS (ZM)", value: naira(Number(posZM) || 0) },
     { label: "Cash", value: naira(Number(cashAmt) || 0), warn: Number(cashAmt) === 0 },
     ...(Number(trfMP) > 0 ? [{ label: "TRF (M.P)", value: naira(Number(trfMP) || 0) }] : []),
-    { label: "POS Charges (MP+ZM+TRF MP, 0.3% each)", value: `−${naira(totalCharges)}` },
+    { label: `POS Charges (MP & TRF MP ${percent(mpRateFor(activeStation()))}, ZM ${percent(ZM_RATE)})`, value: `−${naira(totalCharges)}` },
     { label: "Expenses (total)", value: naira(totalExpenses) },
     ...((Number(trfZBAmelia) + Number(trfFCMBTruck) + Number(trfFCMBMD)) > 0
       ? [{ label: "Payouts (Amelia + Truck + M.D)", value: `−${naira(Number(trfZBAmelia) + Number(trfFCMBTruck) + Number(trfFCMBMD))}` }]
