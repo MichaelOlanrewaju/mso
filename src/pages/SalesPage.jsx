@@ -1,3 +1,4 @@
+import { toLocalISO } from "../utils/dateRange"
 import React, { useEffect, useState } from "react"
 import BootStall from "../components/ui/BootStall"
 import { litres, litresValue } from "../utils/format"
@@ -31,7 +32,7 @@ import { tanksFor, pumpsFor, getStation } from "../config/stations"
 import { activeStation } from "../utils/station"
 
 function todayISO() {
-  return new Date().toISOString().split("T")[0]
+  return toLocalISO(new Date())
 }
 
 function SalesInner() {

@@ -1,3 +1,4 @@
+import { toLocalISO } from "../utils/dateRange"
 import React, { useRef, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { activeStation } from "../utils/station"
@@ -12,7 +13,7 @@ import { ToastProvider, useToast } from "../components/layout/ToastProvider"
 import ConfirmSubmitModal from "../components/ui/ConfirmSubmitModal"
 
 function todayISO() {
-  return new Date().toISOString().split("T")[0]
+  return toLocalISO(new Date())
 }
 
 function ClearShortageInner() {

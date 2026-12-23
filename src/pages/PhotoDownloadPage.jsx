@@ -1,3 +1,4 @@
+import { toLocalISO } from "../utils/dateRange"
 import React, { useMemo, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { activeStation } from "../utils/station"
@@ -8,7 +9,7 @@ import { usePhotosForDate } from "../hooks/usePhotosForDate"
 import { usePageTitle } from "../hooks/usePageTitle"
 
 function todayISO() {
-  return new Date().toISOString().split("T")[0]
+  return toLocalISO(new Date())
 }
 
 // Both tank dip and pump reading photos are saved with the same session

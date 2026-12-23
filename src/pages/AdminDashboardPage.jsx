@@ -1,3 +1,4 @@
+import { toLocalISO } from "../utils/dateRange"
 import React, { useState, useEffect } from "react"
 import BootStall from "../components/ui/BootStall"
 import { useNavigate } from "react-router-dom"
@@ -12,7 +13,7 @@ import { activeStation } from "../utils/station"
 import { naira, litres } from "../utils/format"
 
 function todayISO() {
-  return new Date().toISOString().split("T")[0]
+  return toLocalISO(new Date())
 }
 
 /* Every field an admin can directly correct, grouped for a sensible

@@ -1,3 +1,4 @@
+import { toLocalISO } from "../utils/dateRange"
 import React, { useState } from "react"
 import BootStall from "../components/ui/BootStall"
 import { activeStation } from "../utils/station"
@@ -25,7 +26,7 @@ import { naira } from "../utils/format"
  */
 
 function todayISO() {
-  return new Date().toISOString().split("T")[0]
+  return toLocalISO(new Date())
 }
 
 function StockPill({ stock, flag }) {

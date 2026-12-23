@@ -1,3 +1,4 @@
+import { toLocalISO } from "../utils/dateRange"
 import React, { useCallback, useEffect, useMemo, useState } from "react"
 import BootStall from "../components/ui/BootStall"
 import { getStation, tanksFor } from "../config/stations"
@@ -190,7 +191,7 @@ export default function DischargePage() {
 
   // Supervisor form
   const [form, setForm] = useState({
-    date: new Date().toISOString().split("T")[0],
+    date: toLocalISO(new Date()),
     product: "", supplier: "", driverName: "",
     orderedLitres: "", actualReceived: "", shortage: "",
     truckNumber: "", waybillNo: "", notes: "",
@@ -224,7 +225,7 @@ export default function DischargePage() {
     const checkUrl = new URL(SCRIPT_URL)
     checkUrl.searchParams.set("action", "getPendingDischargeForOpening")
     checkUrl.searchParams.set("station", activeStation())
-    checkUrl.searchParams.set("date", new Date().toISOString().split("T")[0])
+    checkUrl.searchParams.set("date", toLocalISO(new Date()))
     fetch(checkUrl.toString(), { method: "GET", redirect: "follow" })
       .then(r => r.json())
       .then(d => {
@@ -252,7 +253,7 @@ export default function DischargePage() {
   const isGMOrOwner  = auth.isGM || auth.isOwner || auth.role === "ceo" || auth.role === "owner" || auth.role === "admin"
 
   const resetForm = () => setForm({
-    date: new Date().toISOString().split("T")[0],
+    date: toLocalISO(new Date()),
     product: "", supplier: "", driverName: "",
     orderedLitres: "", actualReceived: "", shortage: "",
     truckNumber: "", waybillNo: "", notes: "",

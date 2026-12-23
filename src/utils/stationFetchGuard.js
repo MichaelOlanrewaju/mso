@@ -1,4 +1,5 @@
 import { STATIONS, CONNECTED_KEYS, STATION_KEYS } from "../config/stations"
+import { getToken } from "./session"
 
 /**
  * Safety net for stations that are built in the front end but have no backend
@@ -35,6 +36,40 @@ function stationOf(input, init) {
     }
   } catch { /* not JSON, not a URL we can read — let it through */ }
   return null
+}
+
+/* Attach the login token to every backend request, in this one place. About half
+   the screens never sent it, so the server could only take their word for who
+   was asking. A token the caller set itself is left alone. */
+function withToken(input, init) {
+  const token = getToken()
+  if (!token) return [input, init]
+  try {
+    const body = init && init.body
+    if (typeof body === "string") {
+      const parsed = JSON.parse(body)
+      if (!parsed || Array.isArray(parsed) || parsed.token || parsed.action === "login" || parsed.action === "resetPassword") return [input, init]
+      return [input, { ...init, body: JSON.stringify({ ...parsed, token }) }]
+    }
+    if (typeof input === "string" && !body) {
+      const u = new URL(input)
+      if (!u.searchParams.get("token")) u.searchParams.set("token", token)
+      return [u.toString(), init]
+    }
+  } catch { /* leave the request exactly as it was */ }
+  return [input, init]
+}
+
+/* The server says this login is no longer valid: go to the login page rather
+   than leaving every card on the screen showing an error. */
+let leaving = false
+function watchForExpiry(response) {
+  response.clone().text().then(t => {
+    if (leaving || t.length > 500 || !/"loginRequired"\s*:\s*true/.test(t)) return
+    leaving = true
+    try { localStorage.removeItem("mso_session"); sessionStorage.removeItem("mso_session") } catch { /* storage blocked */ }
+    window.location.replace("/login?expired=1")
+  }).catch(() => {})
 }
 
 /* Ask the backend which stations have a workbook. An older backend (or one where Ikotun's workbook
@@ -93,6 +128,10 @@ export function installStationFetchGuard() {
         { status: 200, headers: { "Content-Type": "application/json" } }
       )
     }
-    return real(input, init)
+    if (!url || !url.startsWith(SCRIPT_URL)) return real(input, init)
+    const [i, o] = withToken(input, init)
+    const response = await real(i, o)
+    watchForExpiry(response)
+    return response
   }
 }

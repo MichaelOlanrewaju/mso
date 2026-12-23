@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react"
+import { toLocalISO } from "../utils/dateRange"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { getCurrentCoords } from "../utils/geolocation"
 
 const SCRIPT_URL = import.meta.env.VITE_SCRIPT_URL
@@ -9,7 +10,7 @@ const MP_RATE = 0.003
 const ZM_RATE = 0.003
 
 function todayISO() {
-  return new Date().toISOString().split("T")[0]
+  return toLocalISO(new Date())
 }
 
 /* Retries a genuinely retryable failure (dropped connection, timeout,
@@ -102,7 +103,51 @@ export function useCashupData(username, name, initialDate) {
   const [rejectReason, setRejectReason] = useState("")
   const [requestingEdit, setRequestingEdit] = useState(false)
 
+  /* Oil already recorded for this date: quantity and the price it sold at. */
+  const [savedLub, setSavedLub] = useState({})
+  /* The form belongs to ONE date. formReady says that date's saved figures have
+     arrived; saving before then could replace real figures with blanks. */
+  const [formReady, setFormReady] = useState(false)
+  const formDateRef = useRef(null)
+  const loadSeq = useRef(0)
+
+  const fillForm = useCallback(r => {
+    const n = v => (Number(v) ? String(Number(v)) : "")
+    setPosMP(n(r?.pos_mp))
+    setPosZM(n(r?.pos_zm))
+    setCashAmt(n(r?.cash))
+    setTrfMP(n(r?.trf_mp))
+    setTrfZBAmelia(n(r?.trf_zb_amelia))
+    setTrfFCMBTruck(n(r?.trf_fcmb_truck))
+    setTrfFCMBMD(n(r?.trf_fcmb_md))
+    setEmtlCount(n(Math.round((Number(r?.emtl_amount) || 0) / 50)))
+    setLpgRemitted(n(r?.lpg_remitted))
+    setRemarks(r?.remarks || "")
+    const lub = {}
+    ;(r?.lubricantItems || []).forEach(it => {
+      if (!it.product) return
+      const cur = lub[it.product] || { qty: 0, unitPrice: Number(it.unitPrice) || 0 }
+      cur.qty += Number(it.qty) || 0
+      lub[it.product] = cur
+    })
+    setSavedLub(lub)
+    const rows = Object.entries(lub).map(([product, v]) => ({ product, qty: String(v.qty) }))
+    setLubricantItems(rows.length ? rows : [{ product: "", qty: "" }])
+  }, [])
+
   const loadExpected = useCallback(() => {
+    const seq = ++loadSeq.current
+    /* First load for this date. Clearing here stops one day's figures being
+       carried into, and saved against, another. A manual refresh of the same
+       date leaves what the cashier has typed alone. */
+    const firstLoad = formDateRef.current !== date
+    if (firstLoad) {
+      setFormReady(false)
+      fillForm(null)
+      setCashupStatus("")
+      setCashupLocked(false)
+      setRejectReason("")
+    }
     if (!SCRIPT_URL) {
       setLoadingExpected(false)
       return
@@ -116,32 +161,17 @@ export function useCashupData(username, name, initialDate) {
     fetch(url.toString(), { method: "GET", redirect: "follow" })
       .then(res => res.json())
       .then(d => {
+        if (seq !== loadSeq.current) return // an older date answering late
         const r = d.ok ? d.report : null
+        if (firstLoad && (d.ok || /No report found/i.test(d.error || ""))) {
+          if (r) fillForm(r.cashup_status ? r : { lubricantItems: r.lubricantItems })
+          formDateRef.current = date
+          setFormReady(true)
+        }
         const closingDipDone = !!r?.hasClosing
         // Set regardless of which branch runs below — expenses can exist
         // for a date even before dip/pump data does.
         setExistingExpenses(r?.expense_items || [])
-        /* A rejected cash-up already has real submitted figures sitting in
-           DailySales — show them back instead of making the cashier retype
-           everything into a blank form. Only on REJECTED: a day that's
-           never been submitted has zeros here, which would be wrong to
-           show as "entered" values, and an already-APPROVED day is locked
-           anyway (correcting it goes through the edit-request flow, not
-           this form). Lubricant items are deliberately left alone — those
-           already saved as their own rows the first time around, and
-           re-filling them here would resubmit and double-count them. */
-        if (r && r.cashup_status === "REJECTED") {
-          setPosMP(r.pos_mp ? String(r.pos_mp) : "")
-          setPosZM(r.pos_zm ? String(r.pos_zm) : "")
-          setCashAmt(r.cash ? String(r.cash) : "")
-          setTrfMP(r.trf_mp ? String(r.trf_mp) : "")
-          setTrfZBAmelia(r.trf_zb_amelia ? String(r.trf_zb_amelia) : "")
-          setTrfFCMBTruck(r.trf_fcmb_truck ? String(r.trf_fcmb_truck) : "")
-          setTrfFCMBMD(r.trf_fcmb_md ? String(r.trf_fcmb_md) : "")
-          setEmtlCount(r.emtl_amount ? String(Math.round(r.emtl_amount / EMTL_RATE)) : "")
-          setLpgRemitted(r.lpg_remitted ? String(r.lpg_remitted) : "")
-          setRemarks(r.remarks || "")
-        }
         if (!r || !r.grand_total) {
           setExpected(prev => ({ ...prev, hasData: false, closingDipDone }))
           setLoadingExpected(false)
@@ -192,7 +222,7 @@ export function useCashupData(username, name, initialDate) {
         })
         setLoadingExpected(false)
       })
-      .catch(() => setLoadingExpected(false))
+      .catch(() => { if (seq === loadSeq.current) setLoadingExpected(false) })
 
     const lockUrl = new URL(SCRIPT_URL)
     lockUrl.searchParams.set("action", "getEditLockStatus")
@@ -201,13 +231,13 @@ export function useCashupData(username, name, initialDate) {
     fetch(lockUrl.toString(), { method: "GET", redirect: "follow" })
       .then(res => res.json())
       .then(d => {
-        if (!d.ok) return
+        if (!d.ok || seq !== loadSeq.current) return
         setCashupStatus(d.cashupStatus || "")
         setCashupLocked(!!d.cashupLocked)
         setRejectReason(d.cashupRejectReason || "")
       })
       .catch(() => {})
-  }, [date])
+  }, [date, fillForm])
 
   useEffect(() => {
     loadExpected()
@@ -269,8 +299,10 @@ export function useCashupData(username, name, initialDate) {
      record — anything else and the cashier balances against a number that
      doesn't exist. Moved earlier — cashToBank now needs it below, to match
      the server's own computedToBank formula exactly. */
+  // Oil already recorded keeps its original price, exactly as the server does.
+  const lubUnitPrice = product => Number(savedLub[product]?.unitPrice ?? lubPrices[product]) || 0
   const lubricantTotal = lubricantItems.reduce(
-    (s, it) => s + (Number(it.qty) || 0) * (Number(lubPrices[it.product]) || 0),
+    (s, it) => s + (Number(it.qty) || 0) * lubUnitPrice(it.product),
     0
   )
 
@@ -363,6 +395,9 @@ export function useCashupData(username, name, initialDate) {
   )
 
   const submit = useCallback(async () => {
+    if (!formReady) {
+      return { ok: false, error: "This day's saved figures haven't loaded yet. Check your connection and tap refresh." }
+    }
     if (mp === 0 && zm === 0 && cash === 0 && trfTotal === 0) {
       return Promise.resolve({ ok: false, error: "Enter at least one payment amount" })
     }
@@ -385,6 +420,9 @@ export function useCashupData(username, name, initialDate) {
       ago_litres: expected.agoLitres || 0, ago_price: expected.agoPrice || 0, ago_revenue: expected.agoRevenue || 0,
       lpg_remitted: lpgRemittedNum,
       lubricant_rev: Math.round(lubricantTotal),
+      lubricant_items: lubricantItems
+        .filter(it => it.product && Number(it.qty) > 0)
+        .map(it => ({ product: it.product, qty: Number(it.qty) })),
       pms_cash_summary: cashSummary.pms, ago_cash_summary: cashSummary.ago, oil_cash_summary: cashSummary.oil,
       gas_cash_summary: cashSummary.gas, total_cash_summary: cashSummary.total,
       remarks: remarks || "",
@@ -409,21 +447,30 @@ export function useCashupData(username, name, initialDate) {
       return d
     }
 
-    const lubSaves = lubricantItems
-      .filter(it => Number(it.qty) > 0 && it.product)
+    /* The server saves the oil together with the cash-up. If it is still on the
+       older version it won't say so; then send only what isn't recorded yet. */
+    const wanted = {}
+    data.lubricant_items.forEach(it => { wanted[it.product] = (wanted[it.product] || 0) + it.qty })
+    const lubSaves = d.lubricantHandled ? [] : Object.entries(wanted)
+      .map(([product, qty]) => ({ product, qty: qty - (savedLub[product]?.qty || 0) }))
+      .filter(it => it.qty > 0)
       .map(it =>
         fetch(SCRIPT_URL, {
           method: "POST",
           headers: { "Content-Type": "text/plain" },
-          // unitPrice is deliberately NOT sent. The server looks it up.
-          body: JSON.stringify({ action: "saveLubricant", station: activeStation(), username, date, product: it.product, qty: Number(it.qty) }),
+          body: JSON.stringify({ action: "saveLubricant", station: activeStation(), username, date, product: it.product, qty: it.qty }),
           redirect: "follow",
         })
       )
     await Promise.all(lubSaves)
+    const nowSaved = {}
+    data.lubricant_items.forEach(it => {
+      nowSaved[it.product] = { qty: (nowSaved[it.product]?.qty || 0) + it.qty, unitPrice: lubUnitPrice(it.product) }
+    })
+    setSavedLub(nowSaved)
     setSaving(false)
     return d
-  }, [mp, zm, cash, trfTotal, trfMPNum, trfZBNum, trfTruckNum, trfMDNum, totalExpenses, cashToBank, mpCharge, zmCharge, trfMPCharge, emtlAmount, expected, lubricantItems, lubricantTotal, username, lpgRemittedNum, cashSummary, date, cashupLocked, remarks])
+  }, [formReady, savedLub, lubPrices, mp, zm, cash, trfTotal, trfMPNum, trfZBNum, trfTruckNum, trfMDNum, totalExpenses, cashToBank, mpCharge, zmCharge, trfMPCharge, emtlAmount, expected, lubricantItems, lubricantTotal, username, lpgRemittedNum, cashSummary, date, cashupLocked, remarks])
 
   return {
     date, setDate,
@@ -432,12 +479,12 @@ export function useCashupData(username, name, initialDate) {
     trfMP, setTrfMP, trfZBAmelia, setTrfZBAmelia, trfFCMBTruck, setTrfFCMBTruck, trfFCMBMD, setTrfFCMBMD, trfTotal,
     emtlCount, setEmtlCount, emtlAmount,
     existingExpenses,
-    lubricantItems, addLubricant, updateLubricant, removeLubricant, lubricantTotal, setLubricantPrices,
+    lubricantItems, addLubricant, updateLubricant, removeLubricant, lubricantTotal, setLubricantPrices, lubUnitPrice,
     mpCharge, zmCharge, trfMPCharge, mpNet, zmNet, trfMPNet, totalCharges, totalExpenses,
     grossTotal, collected: collectedForVariance, cashToBank, variance, reconStatus, cashSummary,
     lpgRemitted, setLpgRemitted, lpgSales, lpgVariance,
     remarks, setRemarks,
     cashupStatus, cashupLocked, rejectReason, requestEdit, requestingEdit,
-    submit, saving,
+    submit, saving, formReady,
   }
 }

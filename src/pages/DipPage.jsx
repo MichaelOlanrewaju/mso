@@ -1,3 +1,4 @@
+import { toLocalISO } from "../utils/dateRange"
 import React, { useEffect, useState } from "react"
 import BootStall from "../components/ui/BootStall"
 import { litres, litresValue } from "../utils/format"
@@ -26,7 +27,7 @@ import StationNotSetUp from "../components/ui/StationNotSetUp"
 import { usePageTitle } from "../hooks/usePageTitle"
 
 function todayISO() {
-  return new Date().toISOString().split("T")[0]
+  return toLocalISO(new Date())
 }
 
 function DipInner() {

@@ -1,3 +1,4 @@
+import { toLocalISO } from "../utils/dateRange"
 import React, { useState } from "react"
 import { activeStation } from "../utils/station"
 import { getStation } from "../config/stations"
@@ -10,7 +11,7 @@ import { naira } from "../utils/format"
 import { ToastProvider, useToast } from "../components/layout/ToastProvider"
 
 function todayISO() {
-  return new Date().toISOString().split("T")[0]
+  return toLocalISO(new Date())
 }
 
 function ExcessInner() {

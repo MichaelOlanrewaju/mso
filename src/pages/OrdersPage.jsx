@@ -1,3 +1,4 @@
+import { toLocalISO } from "../utils/dateRange"
 import React, { useCallback, useEffect, useState } from "react"
 import BootStall from "../components/ui/BootStall"
 import { litres } from "../utils/format"
@@ -36,7 +37,7 @@ export default function OrdersPage() {
   const [saving, setSaving] = useState(false)
   const [feedback, setFeedback] = useState(null)
   const [tab, setTab] = useState("list")
-  const [form, setForm] = useState({ date: new Date().toISOString().split("T")[0], product: "", quantityOrdered: "", supplier: "", expectedDelivery: "", notes: "" })
+  const [form, setForm] = useState({ date: toLocalISO(new Date()), product: "", quantityOrdered: "", supplier: "", expectedDelivery: "", notes: "" })
 
   const load = useCallback(async () => {
     setLoading(true)

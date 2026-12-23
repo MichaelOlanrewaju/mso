@@ -1,3 +1,4 @@
+import { toLocalISO } from "../utils/dateRange"
 import React, { useEffect, useRef, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import Sidebar from "../components/layout/Sidebar"
@@ -13,7 +14,7 @@ import { CONNECTED_KEYS as STATION_KEYS } from "../config/stations"
 import { naira, initials, roleLabel } from "../utils/format"
 
 function todayISO() {
-  return new Date().toISOString().split("T")[0]
+  return toLocalISO(new Date())
 }
 
 function sanitiseNumeric(raw) {

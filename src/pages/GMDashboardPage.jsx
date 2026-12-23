@@ -99,7 +99,7 @@ function GMInner() {
      never updated. */
   const handleApprove = rowIndex =>
     review(rowIndex, "approve").then(d => {
-      if (d.ok) { toast.showToast("Approved", "Supervisor can now edit that record", "ok"); refresh() }
+      if (d.ok) { toast.showToast("Approved", d.note || "Supervisor can now edit that record", "ok"); refresh() }
       else toast.showToast("Could not process", d.error || "Try again", "err")
     })
 

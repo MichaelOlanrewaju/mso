@@ -1,3 +1,4 @@
+import { toLocalISO } from "../utils/dateRange"
 import React, { useState } from "react"
 import BootStall from "../components/ui/BootStall"
 import { activeStation } from "../utils/station"
@@ -12,7 +13,7 @@ import { usePageTitle } from "../hooks/usePageTitle"
 import { naira, litres as fmtLitres } from "../utils/format"
 
 function todayISO() {
-  return new Date().toISOString().split("T")[0]
+  return toLocalISO(new Date())
 }
 
 function StatusPill({ status }) {
@@ -32,7 +33,7 @@ export default function ShortagePage() {
   const canReview = auth.isGM || auth.isOwner
   const {
     status, shortages, saving, reportShortage, reviewShortage,
-    unlockedDates, requestShortageRemoval, requestingRemoval, removeShortage,
+    requestShortageRemoval, requestingRemoval,
   } = useShortages({ all: true })
   const { attendants } = useAttendants(auth.username)
   usePageTitle(`Shortage — ${getStation(activeStation()).name}`)
@@ -45,8 +46,7 @@ export default function ShortagePage() {
   const [description, setDescription] = useState("")
   const [attendantId, setAttendantId] = useState("")
   const [feedback, setFeedback] = useState(null)
-  const [confirmRemoveRow, setConfirmRemoveRow] = useState(null)
-  const [requestedRows, setRequestedRows] = useState({})
+  const [removalMsg, setRemovalMsg] = useState(null) // { id, ok, text }
 
   if (auth.loading || !auth.user) {
     return <BootStall />
@@ -113,21 +113,9 @@ export default function ShortagePage() {
     await reviewShortage({ rowIndex, decision, username: auth.username })
   }
 
-  const handleRequestRemoval = async (rowIndex, rowDate) => {
-    const res = await requestShortageRemoval({ date: rowDate, username: auth.username })
-    if (res.ok) setRequestedRows(r => ({ ...r, [rowIndex]: true }))
-  }
-
-  const handleRemove = async (rowIndex, rowDate) => {
-    const res = await removeShortage({ rowIndex, date: rowDate, username: auth.username })
-    if (res.ok) {
-      setConfirmRemoveRow(null)
-      setRequestedRows(r => {
-        const n = { ...r }
-        delete n[rowIndex]
-        return n
-      })
-    }
+  const handleRequestRemoval = async id => {
+    const res = await requestShortageRemoval({ id, username: auth.username })
+    setRemovalMsg({ id, ok: !!res.ok, text: res.ok ? "Sent. It will be deleted once GM/CEO approves." : res.error || "Couldn't send. Try again." })
   }
 
   return (
@@ -377,49 +365,31 @@ export default function ShortagePage() {
                     </button>
                   </div>
                 )}
-                {/* Entered twice by mistake? Same GM/CEO edit-request gate as
-                    Expenses: request, wait for approval, then remove it
-                    yourself — the approval only unlocks ONE removal for
-                    this date and re-locks the moment it's used. */}
-                {canReport && s.status !== "RESOLVED" && (
+                {/* Approving the request deletes this exact entry on the
+                    server; nobody has to come back and press delete. */}
+                {canReport && s.id && s.status !== "RESOLVED" && (
                   <div className="mt-3 border-t border-surface pt-3">
-                    {unlockedDates[s.date] ? (
-                      confirmRemoveRow === s.rowIndex ? (
-                        <div className="rounded-[10px] border border-red/25 bg-red-light p-3">
-                          <div className="mb-2 text-[12px] font-semibold text-red">Remove this shortage entry? This can't be undone.</div>
-                          <div className="flex gap-2">
-                            <button type="button" onClick={() => setConfirmRemoveRow(null)} className="flex-1 rounded-[8px] border border-border bg-white py-2 text-[11.5px] font-semibold text-ink-3">
-                              Cancel
-                            </button>
-                            <button type="button" onClick={() => handleRemove(s.rowIndex, s.date)} disabled={saving} className="flex-1 rounded-[8px] bg-red py-2 text-[11.5px] font-bold text-white disabled:opacity-50">
-                              {saving ? "Removing…" : "Remove"}
-                            </button>
-                          </div>
-                        </div>
-                      ) : (
-                        <div className="flex items-center justify-between gap-2 rounded-[9px] border border-green/25 bg-green-light px-3 py-2">
-                          <span className="flex items-center gap-1.5 text-[11px] font-semibold text-green"><i className="bi bi-unlock-fill" /> Approved — remove this duplicate now</span>
-                          <button type="button" onClick={() => setConfirmRemoveRow(s.rowIndex)} className="flex-shrink-0 rounded-[7px] bg-red px-2.5 py-1 text-[10.5px] font-bold text-white">
-                            Remove
-                          </button>
-                        </div>
-                      )
-                    ) : requestedRows[s.rowIndex] ? (
-                      <div className="flex items-center justify-between gap-2 rounded-[9px] border border-border bg-surface px-3 py-2">
-                        <span className="flex items-center gap-1.5 text-[11px] font-semibold text-ink-3"><i className="bi bi-hourglass-split" /> Removal requested</span>
-                        <button type="button" onClick={() => handleRequestRemoval(s.rowIndex, s.date)} disabled={requestingRemoval} className="text-[10.5px] font-bold text-cyan-dark underline disabled:opacity-50">
-                          Request again
-                        </button>
+                    {s.removalStatus === "PENDING" ? (
+                      <div className="flex items-center gap-1.5 rounded-[9px] border border-border bg-surface px-3 py-2 text-[11px] font-semibold text-ink-3">
+                        <i className="bi bi-hourglass-split" /> Removal requested, waiting for GM/CEO
                       </div>
-                   ) : (
-                      <button
-                        type="button"
-                        onClick={() => handleRequestRemoval(s.rowIndex, s.date)}
-                        disabled={requestingRemoval}
-                        className="flex w-full items-center justify-center gap-1.5 rounded-[9px] border border-amber/25 bg-amber-light px-3 py-2 text-[11px] font-bold text-amber disabled:opacity-50"
-                      >
-                        <i className="bi bi-flag" /> {requestingRemoval ? "Sending…" : "Entered twice? Request removal"}
-                      </button>
+                    ) : (
+                      <>
+                        {s.removalStatus === "REJECTED" && (
+                          <div className="mb-2 text-[11px] font-semibold text-red">The last removal request was declined.</div>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => handleRequestRemoval(s.id)}
+                          disabled={requestingRemoval}
+                          className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-[9px] border border-amber/25 bg-amber-light px-3 py-2 text-[12px] font-bold text-amber disabled:opacity-50"
+                        >
+                          <i className="bi bi-flag" /> {requestingRemoval ? "Sending…" : "Entered twice? Request removal"}
+                        </button>
+                      </>
+                    )}
+                    {removalMsg?.id === s.id && (
+                      <div role="status" className={`mt-2 text-[11px] font-semibold ${removalMsg.ok ? "text-green" : "text-red"}`}>{removalMsg.text}</div>
                     )}
                   </div>
                 )}

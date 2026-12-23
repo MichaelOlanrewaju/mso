@@ -6,21 +6,21 @@ import { InstallStrip } from "../components/pwa/PWABanners"
 
 const SLIDES = [
   {
-    photo: "/images/KM1_1031.jpeg",
+    photo: "/images/web/hero-1.jpg",
     tag: "All Stations Live · Lagos",
     h1: ["Every litre.", "Every naira.", "Accounted."],
     accent: 2,
     p: "Real-time operations platform for Mobil Idowu Egba, M&M Oil & Gas Ltd, and MSO Limpid Co. Ltd.",
   },
   {
-    photo: "/images/_KM12485 copy.jpg.jpeg",
+    photo: "/images/web/hero-2.jpg",
     tag: "Live Sales & Tank Tracking",
     h1: ["Three stations.", "One platform."],
     accent: 1,
     p: "Monitor sales, tank levels, discharge, expenses and cash reconciliation — from anywhere.",
   },
   {
-    photo: "/images/KM1_1307.jpeg",
+    photo: "/images/web/hero-3.jpg",
     tag: "Role-Based Access Control",
     h1: ["Built for", "your team."],
     accent: 1,

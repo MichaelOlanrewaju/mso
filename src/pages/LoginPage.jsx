@@ -34,7 +34,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState("")
   const [showPass, setShowPass] = useState(false)
   const [submitting, setSubmitting] = useState(false)
-  const [error, setError] = useState(null)
+  const [error, setError] = useState(() => (new URLSearchParams(window.location.search).has("expired") ? "You were signed out. Please log in again to continue." : null))
   const [success, setSuccess] = useState(null)
 
   useEffect(() => {
@@ -85,7 +85,7 @@ export default function LoginPage() {
 
       {/* ══ LEFT — brand panel (desktop only) ══ */}
       <div className="relative hidden overflow-hidden lg:flex lg:w-[46%] xl:w-[42%]">
-        <img src="/images/KM1_1307.jpeg" alt="" aria-hidden="true" loading="eager" decoding="async"
+        <img src="/images/web/hero-3.jpg" alt="" aria-hidden="true" loading="eager" decoding="async"
           style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", filter: "brightness(.55) saturate(.9)" }} />
         <div className="absolute inset-0" style={{ background: "linear-gradient(160deg, rgba(6,9,26,.55) 0%, rgba(6,9,26,.82) 62%, rgba(6,9,26,.96) 100%)" }} />
         <div className="absolute inset-0" style={{ background: "radial-gradient(ellipse 60% 50% at 20% 85%, rgba(23,157,208,.14) 0%, transparent 65%)" }} />
@@ -183,7 +183,7 @@ export default function LoginPage() {
               stacked value points. */}
           <div className="mb-5 w-full lg:hidden" style={{ animation:"riseIn 0.65s 0.05s both cubic-bezier(0.22,1,0.36,1)" }}>
             <div className="relative overflow-hidden" style={{ borderRadius:20, height:152, boxShadow:"0 1px 2px rgba(0,0,0,.2), 0 16px 40px rgba(0,0,0,.35)" }}>
-              <img src="/images/KM1_1307.jpeg" alt="" aria-hidden="true" loading="eager" decoding="async"
+              <img src="/images/web/hero-3.jpg" alt="" aria-hidden="true" loading="eager" decoding="async"
                 style={{ position:"absolute", inset:0, width:"100%", height:"100%", objectFit:"cover", filter:"brightness(.55) saturate(.9)" }} />
               <div className="absolute inset-0" style={{ background:"linear-gradient(165deg, rgba(6,9,26,.45) 0%, rgba(6,9,26,.80) 65%, rgba(6,9,26,.95) 100%)" }} />
               <div className="absolute inset-0" style={{ background:"radial-gradient(ellipse 70% 60% at 15% 90%, rgba(23,157,208,.18) 0%, transparent 65%)" }} />

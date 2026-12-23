@@ -1,3 +1,4 @@
+import { toLocalISO } from "../utils/dateRange"
 import React, { useEffect, useRef, useState, useCallback } from "react"
 import BootStall from "../components/ui/BootStall"
 import { canViewBankDeposits } from "../hooks/useBankDeposits"
@@ -354,7 +355,7 @@ function ConversationView({ auth, station, conversationId, conversationName, isG
           // field name to the backend, so every image send silently failed.
           const { dataUrl: compressedDataUrl, mimeType } = await compressImage(rawDataUrl, { quality: 0.7, maxDimension: 1200 })
           const base64 = compressedDataUrl.split(",")[1]
-          const now = new Date().toISOString().split("T")[0]
+          const now = toLocalISO(new Date())
           const res = await fetch(SCRIPT_URL, {
             method: "POST",
             headers: { "Content-Type": "text/plain" },

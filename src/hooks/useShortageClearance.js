@@ -1,3 +1,4 @@
+import { toLocalISO } from "../utils/dateRange"
 import { useCallback, useState } from "react"
 import { getToken } from "../utils/session"
 import { activeStation } from "../utils/station"
@@ -6,7 +7,7 @@ import { compressImage } from "../utils/compressImage"
 const SCRIPT_URL = import.meta.env.VITE_SCRIPT_URL
 
 function todayISO() {
-  return new Date().toISOString().split("T")[0]
+  return toLocalISO(new Date())
 }
 
 export function useShortageClearance(username) {

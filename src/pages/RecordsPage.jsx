@@ -1,3 +1,4 @@
+import { toLocalISO } from "../utils/dateRange"
 import React, { useState, useEffect } from "react"
 import BootStall from "../components/ui/BootStall"
 import Sidebar from "../components/layout/Sidebar"
@@ -19,7 +20,7 @@ import { getToken } from "../utils/session"
    var — one deployment serves both MSO and M&M. */
 
 function todayISO() {
-  return new Date().toISOString().split("T")[0]
+  return toLocalISO(new Date())
 }
 
 // pumpId() is the human-facing display label (two different pumps can
@@ -188,7 +189,7 @@ function RecordsInner() {
   const [exportFrom, setExportFrom] = useState(() => {
     const d = new Date()
     d.setDate(1) // first of this month, a sensible default range
-    return d.toISOString().split("T")[0]
+    return toLocalISO(d)
   })
   const [exportTo, setExportTo] = useState(todayISO())
   const [exporting, setExporting] = useState(false)

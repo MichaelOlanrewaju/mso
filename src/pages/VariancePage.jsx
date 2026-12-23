@@ -1,3 +1,4 @@
+import { toLocalISO } from "../utils/dateRange"
 import React, { useCallback, useEffect, useState } from "react"
 import BootStall from "../components/ui/BootStall"
 import { getStation } from "../config/stations"
@@ -12,8 +13,8 @@ const SCRIPT_URL = import.meta.env.VITE_SCRIPT_URL
    build-time env var — one deployment serves both MSO and M&M. */
 import { activeStation } from "../utils/station"
 
-function todayStr() { return new Date().toISOString().split("T")[0] }
-function weekAgoStr() { const d = new Date(); d.setDate(d.getDate()-7); return d.toISOString().split("T")[0] }
+function todayStr() { return toLocalISO(new Date()) }
+function weekAgoStr() { const d = new Date(); d.setDate(d.getDate()-7); return toLocalISO(d) }
 
 function getAPI(action, extra = {}) {
   if (!SCRIPT_URL) return Promise.resolve({ ok: false })

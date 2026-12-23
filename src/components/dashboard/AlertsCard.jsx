@@ -46,7 +46,11 @@ function typeLabel(type) {
   if (type && type.indexOf("pump_open_") === 0) return `Pump ${type.slice(10)} (Opening)`
   if (type && type.indexOf("pump_close_") === 0) return `Pump ${type.slice(11)} (Closing)`
   if (type && type.indexOf("pump_") === 0) return `Pump ${type.slice(5)}`
-  if (type === "shortage") return "Shortage Entry (removal)"
+  if (type === "shortage") return "Delete Shortage"
+  if (type === "expense") return "Expense"
+  if (type === "bank_deposit") return "Bank Deposit"
+  if (type === "discharge") return "Discharge"
+  if (type === "cashup") return "Cash Reconciliation"
   return "a record"
 }
 

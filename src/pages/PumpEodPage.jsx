@@ -1,3 +1,4 @@
+import { toLocalISO } from "../utils/dateRange"
 import React, { useEffect, useState } from "react"
 import BootStall from "../components/ui/BootStall"
 import { useNavigate } from "react-router-dom"
@@ -13,7 +14,7 @@ import { activeStation } from "../utils/station"
 import StationNotSetUp from "../components/ui/StationNotSetUp"
 
 function todayISO() {
-  return new Date().toISOString().split("T")[0]
+  return toLocalISO(new Date())
 }
 
 /* One proof photo per pump, per DAY — not per session. EOD means end of

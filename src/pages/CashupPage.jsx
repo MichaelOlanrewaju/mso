@@ -81,19 +81,18 @@ function CashupInner() {
     trfMP, setTrfMP, trfZBAmelia, setTrfZBAmelia, trfFCMBTruck, setTrfFCMBTruck, trfFCMBMD, setTrfFCMBMD, trfTotal,
     emtlCount, setEmtlCount, emtlAmount,
     existingExpenses,
-    lubricantItems, addLubricant, updateLubricant, removeLubricant, lubricantTotal, setLubricantPrices,
+    lubricantItems, addLubricant, updateLubricant, removeLubricant, lubricantTotal, setLubricantPrices, lubUnitPrice,
     lpgRemitted, setLpgRemitted, lpgSales, lpgVariance,
     remarks, setRemarks,
     cashupStatus, cashupLocked, rejectReason, requestEdit, requestingEdit,
     mpCharge, zmCharge, trfMPCharge, mpNet, zmNet, trfMPNet, totalCharges, totalExpenses,
-    collected, cashToBank, variance, reconStatus, cashSummary, submit, saving,
+    collected, cashToBank, variance, reconStatus, cashSummary, submit, saving, formReady,
   } = useCashupData(auth.username, auth.name)
   const gate = useCashupGate(date, auth.username)
   /* The oil price list. The cashier reads it; only supervisors/GM/owner write it. */
   const {
     status: lubProductsStatus,
     products: lubProducts,
-    priceOf: lubPriceOf,
   } = useLubricant({ username: auth.username })
 
   /* Feed catalogue prices into the cash-up hook so its running total matches
@@ -502,7 +501,7 @@ function CashupInner() {
                 ) : (
                   <>
                     {lubricantItems.map((it, i) => {
-                      const unit = lubPriceOf(it.product) ?? 0
+                      const unit = lubUnitPrice(it.product)
                       const lineTotal = (Number(it.qty) || 0) * unit
                       return (
                         // The select carries a long product name and its price, so it
@@ -517,6 +516,9 @@ function CashupInner() {
                             className="mb-2 w-full min-w-0 rounded-[9px] border-[1.5px] border-border bg-white px-3 py-2.5 text-[13px] font-medium text-ink outline-none focus:border-cyan sm:mb-0 sm:flex-1 sm:bg-surface sm:focus:bg-white"
                           >
                             <option value="">Select product…</option>
+                            {it.product && !lubProducts.some(p => p.product === it.product) && (
+                              <option value={it.product}>{it.product} — {naira(unit)}</option>
+                            )}
                             {lubProducts.map(p => (
                               <option key={p.product} value={p.product}>
                                 {p.product} — {naira(p.sellPrice)}
@@ -673,7 +675,7 @@ function CashupInner() {
           <button
             type="button"
             onClick={handleSubmit}
-            disabled={saving || cashupLocked || dipLocked}
+            disabled={saving || !formReady || cashupLocked || dipLocked}
             className="flex h-[52px] flex-1 items-center justify-center gap-2 rounded-[13px] bg-green text-[15px] font-extrabold text-white shadow-[0_4px_18px_rgba(22,163,74,.3)] disabled:opacity-60"
           >
             {saving ? (
@@ -683,7 +685,7 @@ function CashupInner() {
             ) : (
               <i className="bi bi-check2-all" />
             )}
-            {saving ? "Saving…" : dipLocked ? "Locked — Complete Closing Dip First" : cashupLocked ? "Locked — Approved" : "Save Reconciliation"}
+            {saving ? "Saving…" : !formReady ? (loadingExpected ? "Loading this day…" : "Couldn't load. Tap refresh") : dipLocked ? "Locked — Complete Closing Dip First" : cashupLocked ? "Locked — Approved" : "Save Reconciliation"}
           </button>
         </div>
       </div>

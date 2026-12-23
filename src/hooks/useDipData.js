@@ -1,3 +1,4 @@
+import { toLocalISO } from "../utils/dateRange"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { getCurrentCoords } from "../utils/geolocation"
 /* Tanks and pumps are per-station now — M&M has no TK3, and its pumps map
@@ -494,7 +495,7 @@ export function useDipData(username, selectedDate) {
     saveOpening,
     saveClosing,
     savePhoto,
-    refresh: () => loadForDate(selectedDate || new Date().toISOString().split("T")[0]),
+    refresh: () => loadForDate(selectedDate || toLocalISO(new Date())),
     configured: Boolean(SCRIPT_URL),
   }
 }

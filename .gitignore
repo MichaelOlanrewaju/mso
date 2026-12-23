@@ -12,3 +12,7 @@ node_modules/
 # OS/editor noise
 .DS_Store
 mso-console-update.zip
+
+# Temporary build copies
+dist_prebuild_backup*/
+vite.config.js.timestamp-*

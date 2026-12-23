@@ -1,3 +1,4 @@
+import { toLocalISO } from "../utils/dateRange"
 import BootStall from "../components/ui/BootStall"
 import { BUILD_ID } from "../utils/buildInfo"
 import React, { useEffect, useRef, useState } from "react"
@@ -198,7 +199,7 @@ export default function ProfilePage() {
           method: "POST", headers: { "Content-Type": "text/plain" },
           body: JSON.stringify({
             action: "savePhoto", station: activeStation(),
-            date: new Date().toISOString().split("T")[0],
+            date: toLocalISO(new Date()),
             session: "Profile", subject: `profile__${auth.username}`,
             base64: compressedDataUrl.split(",")[1], mimeType: compressedMime,
             username: auth.username,

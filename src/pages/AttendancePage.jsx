@@ -1,3 +1,4 @@
+import { toLocalISO } from "../utils/dateRange"
 import React, { useEffect, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { activeStation } from "../utils/station"
@@ -10,7 +11,7 @@ import { usePageTitle } from "../hooks/usePageTitle"
 import { ToastProvider, useToast } from "../components/layout/ToastProvider"
 
 function todayISO() {
-  return new Date().toISOString().split("T")[0]
+  return toLocalISO(new Date())
 }
 
 function AttendanceInner() {

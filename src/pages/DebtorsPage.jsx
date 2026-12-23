@@ -1,3 +1,4 @@
+import { toLocalISO } from "../utils/dateRange"
 import React, { useCallback, useEffect, useState } from "react"
 import BootStall from "../components/ui/BootStall"
 import { getStation } from "../config/stations"
@@ -34,7 +35,7 @@ export default function DebtorsPage() {
   const [feedback, setFeedback] = useState(null)
   const [tab, setTab] = useState("list")
   const [filter, setFilter] = useState("OUTSTANDING")
-  const [form, setForm] = useState({ date: new Date().toISOString().split("T")[0], customerName: "", customerPhone: "", amount: "", product: "", litres: "", dueDate: "", notes: "" })
+  const [form, setForm] = useState({ date: toLocalISO(new Date()), customerName: "", customerPhone: "", amount: "", product: "", litres: "", dueDate: "", notes: "" })
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -52,7 +53,7 @@ export default function DebtorsPage() {
     setSaving(true); setFeedback(null)
     const res = await getAPI("saveDebtor", { ...form, username: auth.username })
     setSaving(false)
-    if (res.ok) { setFeedback({ ok: true, text: "Debt recorded." }); load(); setTab("list"); setForm({ date: new Date().toISOString().split("T")[0], customerName: "", customerPhone: "", amount: "", product: "", litres: "", dueDate: "", notes: "" }) }
+    if (res.ok) { setFeedback({ ok: true, text: "Debt recorded." }); load(); setTab("list"); setForm({ date: toLocalISO(new Date()), customerName: "", customerPhone: "", amount: "", product: "", litres: "", dueDate: "", notes: "" }) }
     else setFeedback({ ok: false, text: res.error || "Save failed." })
   }
 

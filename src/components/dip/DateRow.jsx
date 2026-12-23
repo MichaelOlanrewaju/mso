@@ -1,3 +1,4 @@
+import { toLocalISO } from "../../utils/dateRange"
 import React from "react"
 
 /**
@@ -58,7 +59,7 @@ export default function DateRow({ date, onChange, supName, roleLabel = "Supervis
           type="date"
           value={date}
           onChange={e => onChange(e.target.value)}
-          max={new Date().toISOString().split("T")[0]}
+          max={toLocalISO(new Date())}
           aria-label="Date"
           className="absolute inset-0 h-full w-full cursor-pointer rounded-[10px] opacity-0"
           style={{ WebkitAppearance: "none", colorScheme: "light" }}

@@ -1,3 +1,4 @@
+import { toLocalISO } from "../utils/dateRange"
 import { useCallback, useEffect, useState } from "react"
 
 const SCRIPT_URL = import.meta.env.VITE_SCRIPT_URL
@@ -6,7 +7,7 @@ const SCRIPT_URL = import.meta.env.VITE_SCRIPT_URL
 import { activeStation } from "../utils/station"
 
 function todayISO() {
-  return new Date().toISOString().split("T")[0]
+  return toLocalISO(new Date())
 }
 
 export function useExpensesData(username, date) {

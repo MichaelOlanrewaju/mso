@@ -1,3 +1,4 @@
+import { toLocalISO } from "../utils/dateRange"
 import React, { useCallback, useEffect, useState } from "react"
 import BootStall from "../components/ui/BootStall"
 import { getStation } from "../config/stations"
@@ -31,7 +32,7 @@ export default function ShiftsPage() {
   const [feedback, setFeedback] = useState(null)
   const [tab, setTab] = useState("list")
   const [form, setForm] = useState({
-    date: new Date().toISOString().split("T")[0],
+    date: toLocalISO(new Date()),
     shiftType: SHIFT_TYPES[0],
     openTime: "", closeTime: "",
     openReading: "", closeReading: "", notes: "", status: "OPEN"

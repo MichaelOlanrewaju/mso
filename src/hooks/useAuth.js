@@ -153,11 +153,15 @@ export function useAuth({ requireAuth = false, stationFilter = null } = {}) {
 
     const sync = () => {
       const current = readSession()
-      if (!current || !current.username) return
+      /* Login stores the username as `u`; this only looked for `username`, so
+         the check never ran: role changes and suspensions didn't reach anyone
+         until they logged out by hand. */
+      const who = current && (current.username || current.u)
+      if (!who) return
 
       const url = new URL(SCRIPT_URL)
       url.searchParams.set("action", "refreshSession")
-      url.searchParams.set("username", current.username)
+      url.searchParams.set("username", who)
       url.searchParams.set("token", current.token || "")
 
       fetch(url.toString(), { method: "GET", redirect: "follow" })
@@ -167,12 +171,15 @@ export function useAuth({ requireAuth = false, stationFilter = null } = {}) {
           if (d.accountGone || d.inactive) { clearSession(); setUser(null); navigate("/", { replace: true }); return }
           if (!d.ok || !d.user) return
 
-          const roleChanged = String(d.user.role || "") !== String(current.role || "")
-          const stationChanged = String(d.user.station || "") !== String(current.station || "")
+          const low = v => String(v || "").trim().toLowerCase()
+          // "both", blank and null all mean "no fixed station"
+          const fixed = v => (low(v) === "both" || low(v) === "null" ? "" : low(v))
+          const roleChanged = low(d.user.role) !== low(current.role)
+          const stationChanged = fixed(d.user.station) !== fixed(current.station)
           if (!roleChanged && !stationChanged) return
 
           /* Persist the server's version and apply it live. */
-          const merged = { ...current, role: d.user.role, station: d.user.station, name: d.user.name || current.name }
+          const merged = { ...current, role: d.user.role, station: fixed(d.user.station) || null, pick: ["ceo", "owner"].includes(low(d.user.role)) || !fixed(d.user.station), name: d.user.name || current.name }
           try {
             const raw = window.localStorage.getItem(SESSION_KEY) || window.sessionStorage.getItem(SESSION_KEY)
             const rec = raw ? JSON.parse(raw) : { savedAt: Date.now() }
