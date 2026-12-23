@@ -1,0 +1,312 @@
+#!/usr/bin/env python3
+"""
+One-shot, assert-checked edits for two features:
+  (A) CEO/GM must type a reason when rejecting a cash reconciliation, and the
+      cashier sees that reason (not just a bare "REJECTED" status).
+  (B) The 'attendant' role can now price a Discharge Analysis delivery, same
+      permission as GM.
+
+Run from the repo root (~/mnt/mso). Each edit asserts its anchor occurs
+exactly once before replacing, so a mismatch raises instead of silently
+corrupting a file.
+"""
+import re
+
+def edit(path, replacements):
+    with open(path, "r", encoding="utf-8") as f:
+        src = f.read()
+    for old, new in replacements:
+        count = src.count(old)
+        if count != 1:
+            raise SystemExit(f"{path}: expected 1 occurrence, found {count} for anchor:\n{old[:200]!r}")
+        src = src.replace(old, new, 1)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(src)
+    print(f"OK  {path}  ({len(replacements)} edit(s))")
+
+
+# ── 1. useApprovals.js — decide() can now send a reason ──────────────────
+edit("src/hooks/useApprovals.js", [
+    (
+'''  const decide = useCallback(
+    (date, decision) => {
+      const url = new URL(SCRIPT_URL)
+      url.searchParams.set("action", decision === "approve" ? "approveCashup" : "rejectCashup")
+      url.searchParams.set("station", activeStation())
+      url.searchParams.set("date", date)
+      url.searchParams.set("username", username || "")
+      url.searchParams.set("token", getToken())
+      return fetch(url.toString(), { method: "GET", redirect: "follow" })
+        .then(r => r.json())
+        .then(d => {
+          if (d.ok) load()
+          return d
+        })
+    },
+    [username, load]
+  )''',
+'''  const decide = useCallback(
+    (date, decision, reason) => {
+      const url = new URL(SCRIPT_URL)
+      url.searchParams.set("action", decision === "approve" ? "approveCashup" : "rejectCashup")
+      url.searchParams.set("station", activeStation())
+      url.searchParams.set("date", date)
+      url.searchParams.set("username", username || "")
+      url.searchParams.set("token", getToken())
+      if (reason) url.searchParams.set("reason", reason)
+      return fetch(url.toString(), { method: "GET", redirect: "follow" })
+        .then(r => r.json())
+        .then(d => {
+          if (d.ok) load()
+          return d
+        })
+    },
+    [username, load]
+  )''',
+    ),
+])
+
+# ── 2. DashboardPage.jsx — reject now opens a reason modal ───────────────
+edit("src/pages/DashboardPage.jsx", [
+    (
+'''import CashupApprovalPreview from "../components/dashboard/CashupApprovalPreview"''',
+'''import CashupApprovalPreview from "../components/dashboard/CashupApprovalPreview"
+import CashupRejectModal from "../components/dashboard/CashupRejectModal"''',
+    ),
+    (
+'''  const [cashupPreviewDate, setCashupPreviewDate] = useState(null)''',
+'''  const [cashupPreviewDate, setCashupPreviewDate] = useState(null)
+  const [rejectingCashupDate, setRejectingCashupDate] = useState(null)''',
+    ),
+    (
+'''  const handleApproveCashup = date => setCashupPreviewDate(date)
+
+  const handleRejectCashup = date =>
+    decideCashup(date, "reject").then(d => {
+      if (d.ok) { toast.showToast("Rejected", `Cashier can now correct and resubmit ${date}`, "ok"); refresh() }
+      else toast.showToast("Could not process", d.error || "Try again", "err")
+      setCashupPreviewDate(null)
+    })''',
+'''  const handleApproveCashup = date => setCashupPreviewDate(date)
+
+  /* Reject no longer fires immediately — the CEO/GM has to type a reason
+     first, so the cashier isn't left guessing what to fix. Closes the
+     approval preview (if it was open) and opens the reason prompt instead. */
+  const handleRejectCashup = date => { setCashupPreviewDate(null); setRejectingCashupDate(date) }
+
+  const confirmRejectCashup = reason => {
+    const date = rejectingCashupDate
+    return decideCashup(date, "reject", reason).then(d => {
+      if (d.ok) { toast.showToast("Rejected", `Cashier can now correct and resubmit ${date}`, "ok"); refresh() }
+      else toast.showToast("Could not process", d.error || "Try again", "err")
+      setRejectingCashupDate(null)
+    })
+  }''',
+    ),
+    (
+'''      {cashupPreviewDate && (
+        <CashupApprovalPreview
+          date={cashupPreviewDate}
+          onApprove={() => doApproveCashup(cashupPreviewDate)}
+          onReject={() => handleRejectCashup(cashupPreviewDate)}
+          onClose={() => setCashupPreviewDate(null)}
+        />
+      )}
+    </div>
+  )
+}
+
+export default function DashboardPage() {''',
+'''      {cashupPreviewDate && (
+        <CashupApprovalPreview
+          date={cashupPreviewDate}
+          onApprove={() => doApproveCashup(cashupPreviewDate)}
+          onReject={() => handleRejectCashup(cashupPreviewDate)}
+          onClose={() => setCashupPreviewDate(null)}
+        />
+      )}
+      {rejectingCashupDate && (
+        <CashupRejectModal
+          date={rejectingCashupDate}
+          onConfirm={confirmRejectCashup}
+          onClose={() => setRejectingCashupDate(null)}
+        />
+      )}
+    </div>
+  )
+}
+
+export default function DashboardPage() {''',
+    ),
+])
+
+# ── 3. GMDashboardPage.jsx — identical reject-reason wiring ──────────────
+edit("src/pages/GMDashboardPage.jsx", [
+    (
+'''import CashupApprovalPreview from "../components/dashboard/CashupApprovalPreview"''',
+'''import CashupApprovalPreview from "../components/dashboard/CashupApprovalPreview"
+import CashupRejectModal from "../components/dashboard/CashupRejectModal"''',
+    ),
+    (
+'''  const [cashupPreviewDate, setCashupPreviewDate] = useState(null)''',
+'''  const [cashupPreviewDate, setCashupPreviewDate] = useState(null)
+  const [rejectingCashupDate, setRejectingCashupDate] = useState(null)''',
+    ),
+    (
+'''  const handleApproveCashup = date => setCashupPreviewDate(date)
+
+  const handleRejectCashup = date =>
+    decideCashup(date, "reject").then(d => {
+      if (d.ok) { toast.showToast("Rejected", `Cashier can now correct and resubmit ${date}`, "ok"); refresh() }
+      else toast.showToast("Could not process", d.error || "Try again", "err")
+      setCashupPreviewDate(null)
+    })''',
+'''  const handleApproveCashup = date => setCashupPreviewDate(date)
+
+  /* Reject no longer fires immediately — the CEO/GM has to type a reason
+     first, so the cashier isn't left guessing what to fix. Closes the
+     approval preview (if it was open) and opens the reason prompt instead. */
+  const handleRejectCashup = date => { setCashupPreviewDate(null); setRejectingCashupDate(date) }
+
+  const confirmRejectCashup = reason => {
+    const date = rejectingCashupDate
+    return decideCashup(date, "reject", reason).then(d => {
+      if (d.ok) { toast.showToast("Rejected", `Cashier can now correct and resubmit ${date}`, "ok"); refresh() }
+      else toast.showToast("Could not process", d.error || "Try again", "err")
+      setRejectingCashupDate(null)
+    })
+  }''',
+    ),
+    (
+'''      {cashupPreviewDate && (
+        <CashupApprovalPreview
+          date={cashupPreviewDate}
+          onApprove={() => doApproveCashup(cashupPreviewDate)}
+          onReject={() => handleRejectCashup(cashupPreviewDate)}
+          onClose={() => setCashupPreviewDate(null)}
+        />
+      )}
+    </div>
+  )
+}
+
+export default function GMDashboardPage() {''',
+'''      {cashupPreviewDate && (
+        <CashupApprovalPreview
+          date={cashupPreviewDate}
+          onApprove={() => doApproveCashup(cashupPreviewDate)}
+          onReject={() => handleRejectCashup(cashupPreviewDate)}
+          onClose={() => setCashupPreviewDate(null)}
+        />
+      )}
+      {rejectingCashupDate && (
+        <CashupRejectModal
+          date={rejectingCashupDate}
+          onConfirm={confirmRejectCashup}
+          onClose={() => setRejectingCashupDate(null)}
+        />
+      )}
+    </div>
+  )
+}
+
+export default function GMDashboardPage() {''',
+    ),
+])
+
+# ── 4. useCashupData.js — read back the reject reason ────────────────────
+edit("src/hooks/useCashupData.js", [
+    (
+'''  const [cashupStatus, setCashupStatus] = useState("")
+  const [cashupLocked, setCashupLocked] = useState(false)''',
+'''  const [cashupStatus, setCashupStatus] = useState("")
+  const [cashupLocked, setCashupLocked] = useState(false)
+  const [rejectReason, setRejectReason] = useState("")''',
+    ),
+    (
+'''      .then(d => {
+        if (!d.ok) return
+        setCashupStatus(d.cashupStatus || "")
+        setCashupLocked(!!d.cashupLocked)
+      })''',
+'''      .then(d => {
+        if (!d.ok) return
+        setCashupStatus(d.cashupStatus || "")
+        setCashupLocked(!!d.cashupLocked)
+        setRejectReason(d.cashupRejectReason || "")
+      })''',
+    ),
+    (
+'''    cashupStatus, cashupLocked, requestEdit, requestingEdit,
+    submit, saving,
+  }
+}''',
+'''    cashupStatus, cashupLocked, rejectReason, requestEdit, requestingEdit,
+    submit, saving,
+  }
+}''',
+    ),
+])
+
+# ── 5. CashupPage.jsx — show the reason on the rejected banner ───────────
+edit("src/pages/CashupPage.jsx", [
+    (
+'''    cashupStatus, cashupLocked, requestEdit, requestingEdit,''',
+'''    cashupStatus, cashupLocked, rejectReason, requestEdit, requestingEdit,''',
+    ),
+    (
+'''          {!dipLocked && cashupStatus === "REJECTED" && (
+            <div className="mt-3.5 flex items-center gap-2 rounded-[10px] bg-black/20 px-3.5 py-2.5 text-[12px] font-medium text-white">
+              <i className="bi bi-x-circle-fill" /> This was rejected — please review and resubmit.
+            </div>
+          )}''',
+'''          {!dipLocked && cashupStatus === "REJECTED" && (
+            <div className="mt-3.5 rounded-[10px] bg-black/20 px-3.5 py-2.5">
+              <div className="flex items-center gap-2 text-[12px] font-medium text-white">
+                <i className="bi bi-x-circle-fill" /> This was rejected — please review and resubmit.
+              </div>
+              {rejectReason && (
+                <div className="mt-1.5 pl-[22px] text-[12px] font-semibold text-white/90">
+                  "{rejectReason}"
+                </div>
+              )}
+            </div>
+          )}''',
+    ),
+])
+
+# ── 6. CashierDashboardPage.jsx — show the reason on the dashboard banner ─
+edit("src/pages/CashierDashboardPage.jsx", [
+    (
+'''  const { lpgKg, setLpgKg, lpgPrice, setLpgPrice, lpgRemitted, setLpgRemitted, lpgSales, lpgVariance, cashupStatus } = useCashupData(auth.username)''',
+'''  const { lpgKg, setLpgKg, lpgPrice, setLpgPrice, lpgRemitted, setLpgRemitted, lpgSales, lpgVariance, cashupStatus, rejectReason } = useCashupData(auth.username)''',
+    ),
+    (
+'''            <div className="min-w-0 flex-1">
+              <div className="text-[13.5px] font-extrabold text-red">Cash-up was rejected</div>
+              <div className="text-[11.5px] text-red/80">Tap to review and resubmit — this needs your attention</div>
+            </div>''',
+'''            <div className="min-w-0 flex-1">
+              <div className="text-[13.5px] font-extrabold text-red">Cash-up was rejected</div>
+              <div className="text-[11.5px] text-red/80">
+                {rejectReason ? `"${rejectReason}"` : "Tap to review and resubmit — this needs your attention"}
+              </div>
+            </div>''',
+    ),
+])
+
+# ── 7. DischargePage.jsx — 'attendant' can now price a delivery ──────────
+edit("src/pages/DischargePage.jsx", [
+    (
+'''  const isSupervisor = auth.role === "supervisor" || auth.role === "cashier" || auth.role === "admin"
+  const isGM         = auth.role === "gm" || auth.role === "admin"  // admin gets the same Price Discharge tab access as GM
+  const isGMOrOwner  = auth.isGM || auth.isOwner || auth.role === "ceo" || auth.role === "owner"''',
+'''  const isSupervisor = auth.role === "supervisor" || auth.role === "cashier" || auth.role === "admin"
+  // attendant added 23 Dec 2026, at the owner's request — same Price Discharge
+  // permission as GM/admin, nothing else.
+  const isGM         = auth.role === "gm" || auth.role === "admin" || auth.role === "attendant"
+  const isGMOrOwner  = auth.isGM || auth.isOwner || auth.role === "ceo" || auth.role === "owner" || auth.role === "attendant"''',
+    ),
+])
+
+print("\\nAll edits applied successfully.")
