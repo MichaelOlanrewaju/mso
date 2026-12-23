@@ -121,6 +121,27 @@ export function useCashupData(username, name, initialDate) {
         // Set regardless of which branch runs below — expenses can exist
         // for a date even before dip/pump data does.
         setExistingExpenses(r?.expense_items || [])
+        /* A rejected cash-up already has real submitted figures sitting in
+           DailySales — show them back instead of making the cashier retype
+           everything into a blank form. Only on REJECTED: a day that's
+           never been submitted has zeros here, which would be wrong to
+           show as "entered" values, and an already-APPROVED day is locked
+           anyway (correcting it goes through the edit-request flow, not
+           this form). Lubricant items are deliberately left alone — those
+           already saved as their own rows the first time around, and
+           re-filling them here would resubmit and double-count them. */
+        if (r && r.cashup_status === "REJECTED") {
+          setPosMP(r.pos_mp ? String(r.pos_mp) : "")
+          setPosZM(r.pos_zm ? String(r.pos_zm) : "")
+          setCashAmt(r.cash ? String(r.cash) : "")
+          setTrfMP(r.trf_mp ? String(r.trf_mp) : "")
+          setTrfZBAmelia(r.trf_zb_amelia ? String(r.trf_zb_amelia) : "")
+          setTrfFCMBTruck(r.trf_fcmb_truck ? String(r.trf_fcmb_truck) : "")
+          setTrfFCMBMD(r.trf_fcmb_md ? String(r.trf_fcmb_md) : "")
+          setEmtlCount(r.emtl_amount ? String(Math.round(r.emtl_amount / EMTL_RATE)) : "")
+          setLpgRemitted(r.lpg_remitted ? String(r.lpg_remitted) : "")
+          setRemarks(r.remarks || "")
+        }
         if (!r || !r.grand_total) {
           setExpected(prev => ({ ...prev, hasData: false, closingDipDone }))
           setLoadingExpected(false)
