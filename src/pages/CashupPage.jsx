@@ -84,7 +84,7 @@ function CashupInner() {
     lubricantItems, addLubricant, updateLubricant, removeLubricant, lubricantTotal, setLubricantPrices,
     lpgRemitted, setLpgRemitted, lpgSales, lpgVariance,
     remarks, setRemarks,
-    cashupStatus, cashupLocked, requestEdit, requestingEdit,
+    cashupStatus, cashupLocked, rejectReason, requestEdit, requestingEdit,
     mpCharge, zmCharge, trfMPCharge, mpNet, zmNet, trfMPNet, totalCharges, totalExpenses,
     collected, cashToBank, variance, reconStatus, cashSummary, submit, saving,
   } = useCashupData(auth.username, auth.name)
@@ -255,8 +255,15 @@ function CashupInner() {
             </div>
           )}
           {!dipLocked && cashupStatus === "REJECTED" && (
-            <div className="mt-3.5 flex items-center gap-2 rounded-[10px] bg-black/20 px-3.5 py-2.5 text-[12px] font-medium text-white">
-              <i className="bi bi-x-circle-fill" /> This was rejected — please review and resubmit.
+            <div className="mt-3.5 rounded-[10px] bg-black/20 px-3.5 py-2.5">
+              <div className="flex items-center gap-2 text-[12px] font-medium text-white">
+                <i className="bi bi-x-circle-fill" /> This was rejected — please review and resubmit.
+              </div>
+              {rejectReason && (
+                <div className="mt-1.5 pl-[22px] text-[12px] font-semibold text-white/90">
+                  "{rejectReason}"
+                </div>
+              )}
             </div>
           )}
           {!dipLocked && cashupLocked && (

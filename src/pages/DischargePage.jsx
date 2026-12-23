@@ -244,8 +244,10 @@ export default function DischargePage() {
   const [requestingDischargeEdit, setRequestingDischargeEdit] = useState(null)
 
   const isSupervisor = auth.role === "supervisor" || auth.role === "cashier" || auth.role === "admin"
-  const isGM         = auth.role === "gm" || auth.role === "admin"  // admin gets the same Price Discharge tab access as GM
-  const isGMOrOwner  = auth.isGM || auth.isOwner || auth.role === "ceo" || auth.role === "owner"
+  // attendant added 23 Dec 2026, at the owner's request — same Price Discharge
+  // permission as GM/admin, nothing else.
+  const isGM         = auth.role === "gm" || auth.role === "admin" || auth.role === "attendant"
+  const isGMOrOwner  = auth.isGM || auth.isOwner || auth.role === "ceo" || auth.role === "owner" || auth.role === "attendant"
 
   const resetForm = () => setForm({
     date: new Date().toISOString().split("T")[0],

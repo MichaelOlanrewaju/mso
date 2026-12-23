@@ -99,6 +99,7 @@ export function useCashupData(username, name, initialDate) {
   const [saving, setSaving] = useState(false)
   const [cashupStatus, setCashupStatus] = useState("")
   const [cashupLocked, setCashupLocked] = useState(false)
+  const [rejectReason, setRejectReason] = useState("")
   const [requestingEdit, setRequestingEdit] = useState(false)
 
   const loadExpected = useCallback(() => {
@@ -182,6 +183,7 @@ export function useCashupData(username, name, initialDate) {
         if (!d.ok) return
         setCashupStatus(d.cashupStatus || "")
         setCashupLocked(!!d.cashupLocked)
+        setRejectReason(d.cashupRejectReason || "")
       })
       .catch(() => {})
   }, [date])
@@ -414,7 +416,7 @@ export function useCashupData(username, name, initialDate) {
     grossTotal, collected: collectedForVariance, cashToBank, variance, reconStatus, cashSummary,
     lpgRemitted, setLpgRemitted, lpgSales, lpgVariance,
     remarks, setRemarks,
-    cashupStatus, cashupLocked, requestEdit, requestingEdit,
+    cashupStatus, cashupLocked, rejectReason, requestEdit, requestingEdit,
     submit, saving,
   }
 }

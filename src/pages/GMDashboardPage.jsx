@@ -1,6 +1,7 @@
 import React, { useState } from "react"
 import BootStall from "../components/ui/BootStall"
 import CashupApprovalPreview from "../components/dashboard/CashupApprovalPreview"
+import CashupRejectModal from "../components/dashboard/CashupRejectModal"
 import CashAtHandCard from "../components/dashboard/CashAtHandCard"
 import Sidebar from "../components/layout/Sidebar"
 import Topbar from "../components/layout/Topbar"
@@ -82,6 +83,7 @@ function GMInner() {
      before the early return below, or React sees a different hook count
      on the loading render vs. the resolved render and crashes. */
   const [cashupPreviewDate, setCashupPreviewDate] = useState(null)
+  const [rejectingCashupDate, setRejectingCashupDate] = useState(null)
 
   usePageTitle("Dashboard — GM")
 
@@ -121,12 +123,19 @@ function GMInner() {
 
   const handleApproveCashup = date => setCashupPreviewDate(date)
 
-  const handleRejectCashup = date =>
-    decideCashup(date, "reject").then(d => {
+  /* Reject no longer fires immediately — the CEO/GM has to type a reason
+     first, so the cashier isn't left guessing what to fix. Closes the
+     approval preview (if it was open) and opens the reason prompt instead. */
+  const handleRejectCashup = date => { setCashupPreviewDate(null); setRejectingCashupDate(date) }
+
+  const confirmRejectCashup = reason => {
+    const date = rejectingCashupDate
+    return decideCashup(date, "reject", reason).then(d => {
       if (d.ok) { toast.showToast("Rejected", `Cashier can now correct and resubmit ${date}`, "ok"); refresh() }
       else toast.showToast("Could not process", d.error || "Try again", "err")
-      setCashupPreviewDate(null)
+      setRejectingCashupDate(null)
     })
+  }
 
   const handleReviewShortage = (rowIndex, decision) =>
     reviewShortage({ rowIndex, decision, username: auth.username }).then(d => {
@@ -301,6 +310,13 @@ function GMInner() {
           onApprove={() => doApproveCashup(cashupPreviewDate)}
           onReject={() => handleRejectCashup(cashupPreviewDate)}
           onClose={() => setCashupPreviewDate(null)}
+        />
+      )}
+      {rejectingCashupDate && (
+        <CashupRejectModal
+          date={rejectingCashupDate}
+          onConfirm={confirmRejectCashup}
+          onClose={() => setRejectingCashupDate(null)}
         />
       )}
     </div>

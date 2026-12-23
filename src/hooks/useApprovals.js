@@ -82,13 +82,14 @@ export function useCashupApprovals(username) {
   }, [load])
 
   const decide = useCallback(
-    (date, decision) => {
+    (date, decision, reason) => {
       const url = new URL(SCRIPT_URL)
       url.searchParams.set("action", decision === "approve" ? "approveCashup" : "rejectCashup")
       url.searchParams.set("station", activeStation())
       url.searchParams.set("date", date)
       url.searchParams.set("username", username || "")
       url.searchParams.set("token", getToken())
+      if (reason) url.searchParams.set("reason", reason)
       return fetch(url.toString(), { method: "GET", redirect: "follow" })
         .then(r => r.json())
         .then(d => {

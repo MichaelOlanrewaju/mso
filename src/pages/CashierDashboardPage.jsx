@@ -42,7 +42,7 @@ const buildQuickActions = station => [
 function CashierInner() {
   const auth = useAuth({ requireAuth: true })
   const { data, loading, refresh } = useDashboardData(auth.username)
-  const { lpgKg, setLpgKg, lpgPrice, setLpgPrice, lpgRemitted, setLpgRemitted, lpgSales, lpgVariance, cashupStatus } = useCashupData(auth.username)
+  const { lpgKg, setLpgKg, lpgPrice, setLpgPrice, lpgRemitted, setLpgRemitted, lpgSales, lpgVariance, cashupStatus, rejectReason } = useCashupData(auth.username)
   const navigate = useNavigate()
   usePageTitle(`Cashier — ${getStation(activeStation()).name}`)
 
@@ -125,7 +125,9 @@ function CashierInner() {
             </div>
             <div className="min-w-0 flex-1">
               <div className="text-[13.5px] font-extrabold text-red">Cash-up was rejected</div>
-              <div className="text-[11.5px] text-red/80">Tap to review and resubmit — this needs your attention</div>
+              <div className="text-[11.5px] text-red/80">
+                {rejectReason ? `"${rejectReason}"` : "Tap to review and resubmit — this needs your attention"}
+              </div>
             </div>
             <i className="bi bi-chevron-right text-red/60" />
           </button>
