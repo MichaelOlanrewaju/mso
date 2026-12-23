@@ -10,7 +10,7 @@ import { usePageTitle } from "../hooks/usePageTitle"
 import { useDriveImage } from "../hooks/useDriveImage"
 import { compressImage } from "../utils/compressImage"
 import { getToken } from "../utils/session"
-import PhoneLoginSection from "../components/auth/PhoneLoginSection"
+import AppLockSection from "../components/auth/AppLockSection"
 
 const SCRIPT_URL = import.meta.env.VITE_SCRIPT_URL
 /* The station now comes from the signed-in user's session, not from a
@@ -354,8 +354,8 @@ export default function ProfilePage() {
               </Section>
             )}
 
-            <Section title="Face ID or phone lock">
-              <PhoneLoginSection />
+            <Section title="App lock">
+              <AppLockSection />
             </Section>
 
             <Section title="Change Password">

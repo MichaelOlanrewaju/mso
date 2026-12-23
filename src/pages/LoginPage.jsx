@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from "react"
-import { loginWithPhone, phoneLoginSupported, startLogin } from "../utils/passkey"
 import { useNavigate } from "react-router-dom"
 import { useAuth, dashboardPathFor } from "../hooks/useAuth"
 import { usePageTitle } from "../hooks/usePageTitle"
@@ -44,36 +43,6 @@ export default function LoginPage() {
       else navigate(dashboardPathFor({ role: auth.role, station: auth.station }), { replace: true })
     }
   }, [auth.loading, auth.user, auth.canPickStation, auth.station, auth.role, navigate])
-
-  /* Phone login. The button appears only when this phone can do it and the
-     server is ready; the request is prepared early so Face ID opens on the tap. */
-  const [phoneStart, setPhoneStart] = useState(null)
-  const [phoneBusy, setPhoneBusy] = useState(false)
-  useEffect(() => {
-    let live = true
-    const prepare = async () => {
-      if (!(await phoneLoginSupported())) return
-      const s = await startLogin()
-      if (live && s.ok) setPhoneStart(s)
-    }
-    prepare()
-    const timer = setInterval(() => { if (document.visibilityState === "visible") prepare() }, 8 * 60 * 1000)
-    return () => { live = false; clearInterval(timer) }
-  }, [])
-
-  async function handlePhoneLogin() {
-    clearErrors()
-    setPhoneBusy(true)
-    const d = await loginWithPhone(phoneStart)
-    if (d.ok && d.user) {
-      setSuccess("Welcome back…")
-      auth.login(d.user)
-      return
-    }
-    setError(d.error || "Could not log in. Use your password.")
-    setPhoneBusy(false)
-    startLogin().then(s => { if (s.ok) setPhoneStart(s) })
-  }
 
   const clearErrors = () => setError(null)
 
@@ -346,14 +315,6 @@ export default function LoginPage() {
               }
             </button>
             </form>
-
-            {phoneStart && (
-              <button type="button" onClick={handlePhoneLogin} disabled={phoneBusy || submitting}
-                style={{ width:"100%", height:50, marginTop:12, borderRadius:13, border:"1.5px solid #CBD5E1", background:"#fff", color:"#0F172A", fontSize:14.5, fontWeight:700, display:"flex", alignItems:"center", justifyContent:"center", gap:9, cursor:"pointer", opacity: phoneBusy || submitting ? 0.6 : 1 }}>
-                <i className="bi bi-fingerprint" style={{ fontSize:19, color:"var(--brand-accent)" }} />
-                {phoneBusy ? "Waiting for your phone…" : "Use Face ID or phone lock"}
-              </button>
-            )}
 
             {/* Success */}
             {success && (
