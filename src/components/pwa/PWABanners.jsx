@@ -168,7 +168,7 @@ export function NotificationPrompt({ onDismiss, onEnable }) {
   }
 
   return (
-    <div data-startup-prompt className="fixed inset-0 z-[9998] flex items-end justify-center p-4"
+    <div className="fixed inset-0 z-[9998] flex items-end justify-center p-4"
       style={{ background: "rgba(0,0,0,0.5)" }} onClick={onDismiss}>
       <div className="w-full max-w-sm overflow-hidden rounded-[20px] bg-white shadow-2xl"
         onClick={e => e.stopPropagation()}>

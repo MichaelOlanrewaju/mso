@@ -5,7 +5,7 @@ import { PageTransition, motion } from "./components/motion"
 import { OfflineBanner } from "./components/pwa/PWABanners"
 import StationGuard from "./components/layout/StationGuard"
 import { useAuth } from "./hooks/useAuth"
-import AppLockOffer from "./components/auth/AppLockOffer"
+import AppLockSetup from "./components/auth/AppLockSetup"
 import AppLock from "./components/auth/AppLock"
 import { useStation } from "./hooks/useStation"
 import { usePriceWatch } from "./hooks/usePriceWatch"
@@ -120,7 +120,7 @@ export default function App() {
       <UpdateBanner />
       {isSupervisor && <PriceChangeAlert change={pendingChange} />}
       <AppLock onLogout={auth.logout}>
-      <AppLockOffer />
+      <AppLockSetup onLogout={auth.logout} />
       <AppErrorBoundary resetKey={pageKey}>
       <Suspense fallback={<RouteLoading />}>
         <PageTransition routeKey={pageKey}>

@@ -5,7 +5,7 @@
    says yes or no. Nothing goes to the server, so it works with no signal.
    It keeps other people out of an unlocked phone's app. It does not replace
    the login, which the server still checks. */
-const KEY = "mso_app_lock"        // { user, id } on this phone
+const KEY = "mso_app_locks"       // { username: id } on this phone
 const OPEN = "mso_app_open"       // this run of the app has been unlocked
 const LEFT = "mso_app_left_at"    // when the app was last put away
 export const GRACE_MS = 30 * 1000 // a quick switch (camera, bank alert) doesn't lock
@@ -18,16 +18,13 @@ export function sessionUser() {
 }
 const nameOf = u => String(u?.u || u?.username || "").toLowerCase()
 
-function lockRecord() {
-  try { return JSON.parse(read(localStorage, KEY) || "null") } catch { return null }
+function locks() {
+  try { return JSON.parse(read(localStorage, KEY) || "{}") || {} } catch { return {} }
 }
-/* On only for the person who turned it on, so a colleague logging in on the
-   same phone can't be locked out by someone else's face. */
-export function lockIsOn() {
-  const r = lockRecord(), me = nameOf(sessionUser())
-  return !!(r?.id && me && r.user === me)
-}
-export const turnOffLock = () => write(localStorage, KEY, null)
+/* One lock per person, so staff sharing a phone each set up their own and
+   don't undo each other's. */
+const myLock = () => { const me = nameOf(sessionUser()); return me ? locks()[me] || null : null }
+export const lockIsOn = () => !!myLock()
 
 export const markOpen = () => { write(sessionStorage, OPEN, "1"); write(sessionStorage, LEFT, null) }
 export const markLeft = () => write(sessionStorage, LEFT, String(Date.now()))
@@ -62,7 +59,7 @@ export async function turnOnLock() {
         timeout: 60000,
       },
     })
-    write(localStorage, KEY, JSON.stringify({ user: nameOf(user), id: toText(cred.rawId) }))
+    write(localStorage, KEY, JSON.stringify({ ...locks(), [nameOf(user)]: toText(cred.rawId) }))
     if (!lockIsOn()) return { ok: false, error: "This browser is blocking storage, so the lock can't be kept." }
     markOpen()
     return { ok: true }
@@ -81,7 +78,7 @@ export async function askPhone() {
       signal: mine.signal,
       publicKey: {
         challenge: random(32),
-        allowCredentials: [{ type: "public-key", id: toBytes(lockRecord().id), transports: ["internal"] }],
+        allowCredentials: [{ type: "public-key", id: toBytes(myLock()), transports: ["internal"] }],
         userVerification: "required",
         timeout: 60000,
       },
