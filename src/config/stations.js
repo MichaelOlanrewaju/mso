@@ -120,6 +120,7 @@ export const STATIONS = {
     name: "Mobil Ikotun",
     legalName: "Mobil Ikotun – Igando Road",
     short: "Ikotun",
+    mpRate: 0.002,    // Moniepoint charge at Mobil Ikotun only (CEO, 23 Dec 2026)
     switchLabel: "Mobil Ikotun",
     address: "Igando Road · Lagos",
     connected: false,
