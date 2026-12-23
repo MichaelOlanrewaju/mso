@@ -1,4 +1,5 @@
 import { clearNotesCache } from "../utils/notesCache"
+import { phoneId, phoneName } from "../utils/phoneId"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { activeStation, hasChosenStation, setActiveStation, clearActiveStation } from "../utils/station"
@@ -163,6 +164,8 @@ export function useAuth({ requireAuth = false, stationFilter = null } = {}) {
       url.searchParams.set("action", "refreshSession")
       url.searchParams.set("username", who)
       url.searchParams.set("token", current.token || "")
+      url.searchParams.set("phoneId", phoneId())
+      url.searchParams.set("phoneName", phoneName())
 
       fetch(url.toString(), { method: "GET", redirect: "follow" })
         .then(r => r.json())

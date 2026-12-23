@@ -1,3 +1,4 @@
+import { useSharedPhones } from "../../hooks/useSharedPhones"
 import React from "react"
 import { litres } from "../../utils/format"
 import { useNavigate } from "react-router-dom"
@@ -111,6 +112,18 @@ function buildPayrollAlerts(pendingPayroll, onNavigate) {
   })
 }
 
+function buildSharedPhoneAlerts(phones, onSeen) {
+  return phones.map(p => ({
+    key: `phone-${p.phoneId}-${p.user}`,
+    icon: "bi-phone",
+    iconBg: "#FFF7ED",
+    iconColor: "#C2410C",
+    title: "Two staff on one phone",
+    text: `${p.name} logged in on ${p.when} on a phone already used by ${p.sharedWith}${p.device ? ` (${p.device})` : ""}.`,
+    actions: [{ label: "OK, seen", onClick: () => onSeen(p), tone: "green" }],
+  }))
+}
+
 export default function AlertsCard({ tankLevels, editRequests, onApproveEdit, onRejectEdit, shortages, onReviewShortage, pendingPayroll, payrollReadOnly, pendingCashups, onApproveCashup, onRejectCashup }) {
   const navigate = useNavigate()
 
@@ -122,6 +135,7 @@ export default function AlertsCard({ tankLevels, editRequests, onApproveEdit, on
      and edit permissions), so dismiss only hides — the real decision still gets
      made per item. */
   const [dismissed, setDismissed] = React.useState(false)
+  const { phones: sharedPhones, markSeen } = useSharedPhones()
 
   /* Open the full record for a date so the approver can actually read it
      before deciding. */
@@ -138,6 +152,7 @@ export default function AlertsCard({ tankLevels, editRequests, onApproveEdit, on
     ...buildCashupAlerts(pendingCashups, onApproveCashup, onRejectCashup, handleViewDate),
     ...buildShortageAlerts(shortages, onReviewShortage),
     ...buildEditAlerts(editRequests, onApproveEdit, onRejectEdit, handleViewDate),
+    ...buildSharedPhoneAlerts(sharedPhones, markSeen),
     ...buildTankAlerts(tankLevels),
   ]
 

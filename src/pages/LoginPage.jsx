@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react"
+import { phoneId, phoneName } from "../utils/phoneId"
 import { useNavigate } from "react-router-dom"
 import { useAuth, dashboardPathFor } from "../hooks/useAuth"
 import { usePageTitle } from "../hooks/usePageTitle"
@@ -62,7 +63,7 @@ export default function LoginPage() {
       const res = await fetch(SCRIPT_URL, {
         method: "POST",
         redirect: "follow",
-        body: JSON.stringify({ action: "login", username: u, password: p }),
+        body: JSON.stringify({ action: "login", username: u, password: p, phoneId: phoneId(), phoneName: phoneName() }),
       })
       const raw = await res.text()
       let data

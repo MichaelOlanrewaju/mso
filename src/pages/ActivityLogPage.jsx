@@ -26,6 +26,7 @@ function getAPI(action, extra = {}) {
 // grouped loosely by what kind of thing happened, not exhaustive.
 function actionStyle(action) {
   const a = action.toUpperCase()
+  if (a.includes("SHARED_PHONE")) return { icon: "bi-phone", color: "#C2410C" }
   if (a.includes("LOGIN")) return { icon: "bi-box-arrow-in-right", color: "#64748B" }
   if (a.includes("APPROV") || a.includes("PRICED")) return { icon: "bi-check-circle", color: "#16A34A" }
   if (a.includes("REJECT") || a.includes("FAIL")) return { icon: "bi-x-circle", color: "#DC2626" }
