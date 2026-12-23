@@ -30,7 +30,10 @@ export default function ShortagePage() {
   const navigate = useNavigate()
   const canReport = auth.role === "supervisor" || auth.role === "cashier" || auth.role === "admin" || auth.isGM || auth.isOwner
   const canReview = auth.isGM || auth.isOwner
-  const { status, shortages, saving, reportShortage, reviewShortage } = useShortages({ all: true })
+  const {
+    status, shortages, saving, reportShortage, reviewShortage,
+    unlockedDates, requestShortageRemoval, requestingRemoval, removeShortage,
+  } = useShortages({ all: true })
   const { attendants } = useAttendants(auth.username)
   usePageTitle(`Shortage — ${getStation(activeStation()).name}`)
 
@@ -42,6 +45,8 @@ export default function ShortagePage() {
   const [description, setDescription] = useState("")
   const [attendantId, setAttendantId] = useState("")
   const [feedback, setFeedback] = useState(null)
+  const [confirmRemoveRow, setConfirmRemoveRow] = useState(null)
+  const [requestedRows, setRequestedRows] = useState({})
 
   if (auth.loading || !auth.user) {
     return <BootStall />
@@ -106,6 +111,23 @@ export default function ShortagePage() {
 
   const handleReview = async (rowIndex, decision) => {
     await reviewShortage({ rowIndex, decision, username: auth.username })
+  }
+
+  const handleRequestRemoval = async (rowIndex, rowDate) => {
+    const res = await requestShortageRemoval({ date: rowDate, username: auth.username })
+    if (res.ok) setRequestedRows(r => ({ ...r, [rowIndex]: true }))
+  }
+
+  const handleRemove = async (rowIndex, rowDate) => {
+    const res = await removeShortage({ rowIndex, date: rowDate, username: auth.username })
+    if (res.ok) {
+      setConfirmRemoveRow(null)
+      setRequestedRows(r => {
+        const n = { ...r }
+        delete n[rowIndex]
+        return n
+      })
+    }
   }
 
   return (
@@ -353,6 +375,52 @@ export default function ShortagePage() {
                     >
                       Mark Resolved
                     </button>
+                  </div>
+                )}
+                {/* Entered twice by mistake? Same GM/CEO edit-request gate as
+                    Expenses: request, wait for approval, then remove it
+                    yourself — the approval only unlocks ONE removal for
+                    this date and re-locks the moment it's used. */}
+                {canReport && s.status !== "RESOLVED" && (
+                  <div className="mt-3 border-t border-surface pt-3">
+                    {unlockedDates[s.date] ? (
+                      confirmRemoveRow === s.rowIndex ? (
+                        <div className="rounded-[10px] border border-red/25 bg-red-light p-3">
+                          <div className="mb-2 text-[12px] font-semibold text-red">Remove this shortage entry? This can't be undone.</div>
+                          <div className="flex gap-2">
+                            <button type="button" onClick={() => setConfirmRemoveRow(null)} className="flex-1 rounded-[8px] border border-border bg-white py-2 text-[11.5px] font-semibold text-ink-3">
+                              Cancel
+                            </button>
+                            <button type="button" onClick={() => handleRemove(s.rowIndex, s.date)} disabled={saving} className="flex-1 rounded-[8px] bg-red py-2 text-[11.5px] font-bold text-white disabled:opacity-50">
+                              {saving ? "Removing…" : "Remove"}
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="flex items-center justify-between gap-2 rounded-[9px] border border-green/25 bg-green-light px-3 py-2">
+                          <span className="flex items-center gap-1.5 text-[11px] font-semibold text-green"><i className="bi bi-unlock-fill" /> Approved — remove this duplicate now</span>
+                          <button type="button" onClick={() => setConfirmRemoveRow(s.rowIndex)} className="flex-shrink-0 rounded-[7px] bg-red px-2.5 py-1 text-[10.5px] font-bold text-white">
+                            Remove
+                          </button>
+                        </div>
+                      )
+                    ) : requestedRows[s.rowIndex] ? (
+                      <div className="flex items-center justify-between gap-2 rounded-[9px] border border-border bg-surface px-3 py-2">
+                        <span className="flex items-center gap-1.5 text-[11px] font-semibold text-ink-3"><i className="bi bi-hourglass-split" /> Removal requested</span>
+                        <button type="button" onClick={() => handleRequestRemoval(s.rowIndex, s.date)} disabled={requestingRemoval} className="text-[10.5px] font-bold text-cyan-dark underline disabled:opacity-50">
+                          Request again
+                        </button>
+                      </div>
+                   ) : (
+                      <button
+                        type="button"
+                        onClick={() => handleRequestRemoval(s.rowIndex, s.date)}
+                        disabled={requestingRemoval}
+                        className="flex w-full items-center justify-center gap-1.5 rounded-[9px] border border-amber/25 bg-amber-light px-3 py-2 text-[11px] font-bold text-amber disabled:opacity-50"
+                      >
+                        <i className="bi bi-flag" /> {requestingRemoval ? "Sending…" : "Entered twice? Request removal"}
+                      </button>
+                    )}
                   </div>
                 )}
               </div>

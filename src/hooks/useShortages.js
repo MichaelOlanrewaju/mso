@@ -18,6 +18,12 @@ export function useShortages({ all = false } = {}) {
      could finish after the second ("all") and overwrite the full list with an
      empty one — the list flashed, then vanished. */
   const requestRef = useRef(0)
+  /* Per-date "has GM/CEO approved a shortage-removal request for this
+     date, not yet used" flags — same mechanism as expenseUnlocked, just
+     keyed by date since this page lists shortages across many dates at
+     once instead of one date at a time. */
+  const [unlockedDates, setUnlockedDates] = useState({})
+  const [requestingRemoval, setRequestingRemoval] = useState(false)
 
   useEffect(() => {
     isMounted.current = true
@@ -42,8 +48,25 @@ export function useShortages({ all = false } = {}) {
       .then(d => {
         if (!isMounted.current || myRequest !== requestRef.current) return
         if (d.ok) {
-          setShortages(d.shortages || [])
+          const list = d.shortages || []
+          setShortages(list)
           setStatus("ready")
+          /* Only a not-yet-RESOLVED row could still be a duplicate worth
+             removing, so only its date needs an unlock check. */
+          const dates = [...new Set(list.filter(s => s.status !== "RESOLVED").map(s => s.date))]
+          dates.forEach(d2 => {
+            const lockUrl = new URL(SCRIPT_URL)
+            lockUrl.searchParams.set("action", "getEditLockStatus")
+            lockUrl.searchParams.set("station", activeStation())
+            lockUrl.searchParams.set("date", d2)
+            fetch(lockUrl.toString(), { method: "GET", redirect: "follow" })
+              .then(r => r.json())
+              .then(ld => {
+                if (!isMounted.current) return
+                setUnlockedDates(prev => ({ ...prev, [d2]: ld.ok ? !!ld.shortageUnlocked : false }))
+              })
+              .catch(() => {})
+          })
         } else {
           setStatus("error")
         }
@@ -101,5 +124,55 @@ export function useShortages({ all = false } = {}) {
     [load]
   )
 
-  return { status, shortages, saving, reportShortage, reviewShortage, refresh: load }
+  const requestShortageRemoval = useCallback(
+    async ({ date, username, message }) => {
+      if (!SCRIPT_URL) return { ok: false, error: "Not connected." }
+      setRequestingRemoval(true)
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain" },
+          body: JSON.stringify({
+            action: "saveEditRequest", station: activeStation(), username, date,
+            type: "shortage", message: message || `Remove a duplicate shortage entry on ${date}`,
+          }),
+        })
+        return await res.json()
+      } catch (e) {
+        return { ok: false, error: "Network error — please try again." }
+      } finally {
+        if (isMounted.current) setRequestingRemoval(false)
+      }
+    },
+    []
+  )
+
+  // No "updateShortage" counterpart — same as Expenses, the only thing
+  // asked for here is removing a bad duplicate, not correcting figures.
+  const removeShortage = useCallback(
+    async ({ rowIndex, date, username }) => {
+      if (!SCRIPT_URL) return { ok: false, error: "Not connected." }
+      setSaving(true)
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain" },
+          body: JSON.stringify({ action: "deleteShortage", station: activeStation(), username, date, rowIndex }),
+        })
+        const d = await res.json()
+        if (d.ok) load()
+        return d
+      } catch (e) {
+        return { ok: false, error: "Network error — please try again." }
+      } finally {
+        if (isMounted.current) setSaving(false)
+      }
+    },
+    [load]
+  )
+
+  return {
+    status, shortages, saving, reportShortage, reviewShortage, refresh: load,
+    unlockedDates, requestShortageRemoval, requestingRemoval, removeShortage,
+  }
 }
