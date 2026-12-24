@@ -199,7 +199,7 @@ export function usePayrollBook(username) {
     setBusy(kind)
     try {
       const d = await call(params)
-      if (d.ok) await load()
+      await load() // also when refused: the GM or admin may have sent it already
       return d
     } catch {
       return { ok: false, error: navigator.onLine ? "Could not reach the server. Try again." : "No internet. Your figures are kept on this phone." }

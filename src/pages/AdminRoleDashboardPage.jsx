@@ -16,8 +16,8 @@ import { Stagger } from "../components/motion"
 /**
  * Dashboard for the office-admin role — a deliberately narrow slice of the
  * executive dashboards. She can enter discharge and today's prices, and work
- * records, debtors, stock orders, attendants and attendance — but there is no
- * approvals queue, no payroll, no P&L/Variance, and no Admin Dashboard/Audit
+ * records, debtors, stock orders, attendants, attendance and prepare payroll — but there is no
+ * approvals queue, no P&L/Variance, and no Admin Dashboard/Audit
  * tools here. Those stay CEO/GM-only; Sidebar and QuickActionsCard already
  * filter to exactly this role's links, this page just doesn't fetch or show
  * anything beyond the day's operational status.

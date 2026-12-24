@@ -87,12 +87,12 @@ function NavLinkItem({ href, icon, text }) {
 }
 
 /* The office-admin role sees a deliberately narrow slice of the sidebar:
-   entering discharges and prices, reading reports, and working stock/credit —
-   never approvals, payroll, staff accounts, or the Admin Dashboard/Audit tools. */
+   entering discharges and prices, reading reports, working stock/credit, and
+   preparing payroll (CEO, 24 Dec 2026) — never approvals, staff accounts, or the Admin Dashboard/Audit tools. */
 const ADMIN_HREFS = new Set([
   "discharge", "shortage",
   "summary", "records", "stock-pl", "price",
-  "debtors", "orders",
+  "debtors", "orders", "payroll",
   "notes", "chat", "profile", "select",
 ])
 function hrefKey(href) {

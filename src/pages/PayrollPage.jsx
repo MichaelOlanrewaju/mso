@@ -24,7 +24,7 @@ function PrintButton() {
   return <button type="button" onClick={() => window.print()} className={`${quietBtn} mt-5 w-full`}><i className="bi bi-printer" /> Print for signing</button>
 }
 
-/* What the GM has typed but not sent, kept on this phone for a week so a
+/* What the GM or admin has typed but not sent, kept on this phone for a week so a
    closed app or lost signal doesn't cost an evening's work. */
 function useTyped(username) {
   const key = `mso_pay_draft_${activeStation()}_${username}`
@@ -43,8 +43,8 @@ function useTyped(username) {
   return [typed, setTyped]
 }
 
-/* ── GM: prepares ─────────────────────────────────────────── */
-function GMView({ auth, navigate }) {
+/* ── GM and admin: prepare ─────────────────────────────────────────── */
+function PrepareView({ auth, navigate }) {
   const [params] = useSearchParams()
   const [month, setMonth] = useState(normaliseMonth(params.get("month")) || defaultPayMonth())
   const [tab, setTab] = useState("pay")
@@ -133,7 +133,7 @@ function GMView({ auth, navigate }) {
             <button type="button" onClick={() => setConfirming(true)} disabled={!!busy || net <= 0} className={primaryBtn}>{busy ? "Sending…" : run === "REJECTED" ? "Send again" : "Send to CEO"}</button>
           </div>
         )}>
-        {tab === "staff" ? <StaffSalaries staff={staff} status={staffStatus} onRetry={reloadStaff} onManage={() => navigate(`/add-staff/${activeStation()}`)} />
+        {tab === "staff" ? <StaffSalaries staff={staff} status={staffStatus} onRetry={reloadStaff} onManage={auth.isGM ? () => navigate(`/add-staff/${activeStation()}`) : null} />
           : !ready ? <Waiting failed={status === "error"} onRetry={retry} />
           : (
             <div className="grid items-start gap-3 lg:grid-cols-[400px_1fr] lg:gap-5">
@@ -158,8 +158,8 @@ function GMView({ auth, navigate }) {
               ) : (
                 <div className="rounded-[6px] bg-white px-6 py-14 text-center shadow-sm">
                   <div className="text-[15px] font-bold text-ink">No staff on the payroll</div>
-                  <div className="mt-1 text-[13px] text-ink-3">Add staff and their salaries first.</div>
-                  <button type="button" onClick={() => navigate(`/add-staff/${activeStation()}`)} className={`${primaryBtn} mx-auto mt-4`}>Add staff</button>
+                  <div className="mt-1 text-[13px] text-ink-3">{auth.isGM ? "Add staff and their salaries first." : "Ask the GM to add staff and their salaries first."}</div>
+                  {auth.isGM && <button type="button" onClick={() => navigate(`/add-staff/${activeStation()}`)} className={`${primaryBtn} mx-auto mt-4`}>Add staff</button>}
                 </div>
               )}
             </div>
@@ -193,7 +193,7 @@ function StaffSalaries({ staff, status, onRetry, onManage }) {
         <div className="text-[13px] text-ink-3">{staff.length} staff, monthly basic salaries</div>
         <div className="mt-1 text-[30px] font-extrabold leading-none tracking-[-0.04em] text-brand [font-variant-numeric:tabular-nums]">{naira(sum(people, p => p.net))}</div>
       </div>
-      <PayList people={people} action={<button type="button" onClick={onManage} className={`${quietBtn} flex-shrink-0`}><i className="bi bi-pencil" /> Edit staff</button>} />
+      <PayList people={people} action={onManage && <button type="button" onClick={onManage} className={`${quietBtn} flex-shrink-0`}><i className="bi bi-pencil" /> Edit staff</button>} />
     </div>
   )
 }
@@ -231,7 +231,7 @@ function OwnerView({ auth, navigate }) {
     const decision = asking
     const d = await decide({ month, decision })
     setAsking(null)
-    setMsg({ ok: !!d.ok, text: !d.ok ? d.error || "It didn't go through. Try again." : decision === "approve" ? `${monthLabel(month)} approved.` : `${monthLabel(month)} sent back to the GM.` })
+    setMsg({ ok: !!d.ok, text: !d.ok ? d.error || "It didn't go through. Try again." : decision === "approve" ? `${monthLabel(month)} approved.` : `${monthLabel(month)} sent back for changes.` })
     window.scrollTo({ top: 0 })
   }
 
@@ -263,7 +263,7 @@ function OwnerView({ auth, navigate }) {
               : (
                 <div className="rounded-[6px] bg-white px-6 py-14 text-center shadow-sm">
                   <div className="text-[15px] font-bold text-ink">Nothing sent yet</div>
-                  <div className="mx-auto mt-1 max-w-[270px] text-[13px] text-ink-3">The GM hasn&rsquo;t sent {monthLabel(month)}. You&rsquo;ll be notified when it&rsquo;s ready.</div>
+                  <div className="mx-auto mt-1 max-w-[270px] text-[13px] text-ink-3">{monthLabel(month)} hasn&rsquo;t been sent to you. You&rsquo;ll be notified when it&rsquo;s ready.</div>
                 </div>
               )}
           </div>
@@ -271,7 +271,7 @@ function OwnerView({ auth, navigate }) {
       </PayrollFrame>
       <PrintSheet month={month} status={run} people={people} net={net} record={lines[0]} />
       <ConfirmSubmitModal open={!!asking} title={asking === "approve" ? `Approve ${monthLabel(month)}?` : `Send ${monthLabel(month)} back?`}
-        subtitle={asking === "approve" ? "It's final once approved and can't be changed." : "The GM can correct it and send it again."}
+        subtitle={asking === "approve" ? "It's final once approved and can't be changed." : "The GM or admin can correct it and send it again."}
         rows={[{ label: "Staff", value: String(people.length) }, { label: "Total to pay", value: naira(net) }, { label: "Prepared by", value: lines[0]?.preparedBy || "GM" }]}
         warnings={asking === "approve" && people.some(p => p.net < 0) ? ["Someone's shortages are more than their pay."] : []}
         confirming={!!busy} danger={asking === "reject"} confirmLabel={asking === "approve" ? "Approve payroll" : "Send back"} busyLabel={asking === "approve" ? "Approving…" : "Sending back…"} onConfirm={confirm} onCancel={() => setAsking(null)} />
@@ -284,11 +284,11 @@ export default function PayrollPage() {
   const navigate = useNavigate()
   usePageTitle(`Payroll — ${getStation(activeStation()).name}`)
   if (auth.loading || !auth.user) return <BootStall />
-  if (auth.isGM) return <GMView auth={auth} navigate={navigate} />
+  if (auth.isGM || auth.isAdmin) return <PrepareView auth={auth} navigate={navigate} />
   if (auth.isOwner) return <OwnerView auth={auth} navigate={navigate} />
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-2 bg-pagebg px-6 text-center">
-      <div className="text-[16px] font-bold text-ink">Only the CEO and GM can open payroll</div>
+      <div className="text-[16px] font-bold text-ink">Only the CEO, GM and admin can open payroll</div>
       <button type="button" onClick={() => navigate(dashboardPathFor({ role: auth.role, station: auth.station }))} className={`${quietBtn} mt-2`}>Back to dashboard</button>
     </div>
   )

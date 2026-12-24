@@ -11,7 +11,7 @@ const ACTIONS = [
   { icon: "bi-clock",                  iconBg: "#F5F3FF", iconColor: "#7C3AED", label: "Shifts",             href: `/shifts/${activeStation()}`,   roles: ["supervisor","cashier"] },
   { icon: "bi-person-fill-exclamation",iconBg: "#FEF2F2", iconColor: "#DC2626", label: "Debtors",            href: `/debtors/${activeStation()}`,  roles: ["ceo","owner","gm","supervisor","admin"] },
   { icon: "bi-box-arrow-in-down",      iconBg: "var(--brand-accent-light)", iconColor: "var(--brand-accent)", label: "Orders",             href: `/orders/${activeStation()}`,   roles: ["ceo","owner","gm","admin"] },
-  { icon: "bi-wallet2",                iconBg: "#EEF0FB", iconColor: "var(--brand-primary)", label: "Payroll",            href: `/payroll/${activeStation()}`,  roles: ["ceo","owner","gm"] },
+  { icon: "bi-wallet2",                iconBg: "#EEF0FB", iconColor: "var(--brand-primary)", label: "Payroll",            href: `/payroll/${activeStation()}`,  roles: ["ceo","owner","gm","admin"] },
   { icon: "bi-bar-chart-line-fill",    iconBg: "#EDE9FE", iconColor: "#6D28D9", label: "P&L Report",        href: `/pnl/${activeStation()}`,      roles: ["ceo","owner","gm"] },
   { icon: "bi-layers-fill",            iconBg: "#ECFDF5", iconColor: "#059669", label: "Tank and Pump Analysis",          href: `/stock-pl/${activeStation()}`, roles: ["ceo","owner","gm","admin"] },
   { icon: "bi-graph-up-arrow",         iconBg: "var(--brand-accent-light)", iconColor: "#0891B2", label: "Variance",           href: `/variance/${activeStation()}`, roles: ["ceo","owner","gm"] },

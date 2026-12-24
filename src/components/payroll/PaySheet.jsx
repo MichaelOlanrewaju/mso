@@ -122,7 +122,7 @@ export function PaySheet({ month, status, net, gross, deductions, count, record,
 
         {note && (
           <div className="mt-5 border-l-[3px] pl-3 text-[13px] leading-relaxed text-ink-2" style={{ borderColor: "var(--brand-accent)" }}>
-            <div className="text-[11.5px] text-ink-3">Note from the GM</div>
+            <div className="text-[11.5px] text-ink-3">Note from {person(record?.preparedBy) || "the GM"}</div>
             <div className="whitespace-pre-wrap">{note}</div>
           </div>
         )}
