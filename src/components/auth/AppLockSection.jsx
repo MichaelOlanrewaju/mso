@@ -19,8 +19,8 @@ export default function AppLockSection() {
     <div>
       <p className="mb-3 text-[12.5px] leading-relaxed text-ink-3">
         {on
-          ? "On for this phone. The app asks for your face, fingerprint or phone PIN each time it is opened. This is required for all staff."
-          : "Required for all staff. The app asks for your face, fingerprint or phone PIN each time it is opened. You stay logged in."}
+          ? "On for this phone. The app asks for your face, fingerprint or phone PIN each time it is opened. You can't turn this off."
+          : "Required. The app asks for your face, fingerprint or phone PIN each time it is opened. You stay logged in."}
       </p>
       {msg && <div role="status" className={`mb-3 rounded-[9px] px-3 py-2 text-[12px] font-semibold ${msg.ok ? "bg-green-light text-green" : "bg-red-light text-red"}`}>{msg.text}</div>}
       {supported === false ? (

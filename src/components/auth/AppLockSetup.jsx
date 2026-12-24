@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from "react"
 import { useLocation } from "react-router-dom"
-import { lockIsOn, lockSupported, sessionUser, turnOnLock } from "../../utils/appLock"
+import { lockApplies, lockIsOn, lockSupported, turnOnLock } from "../../utils/appLock"
 import { useToast } from "../layout/ToastProvider"
 
 const LATER = "mso_app_lock_later"
 
-/* App lock is compulsory for all staff (CEO's decision, 23 Dec 2026). Shown at
+/* App lock is compulsory for everyone except the GM (CEO's decision, 24 Dec 2026). Shown at
    the start points only, so it never interrupts a dip or a cash-up.
    "Skip" appears only after the phone has failed, and it asks again next time
    the app is opened: a phone problem must not stop a station from working. */
@@ -20,7 +20,7 @@ export default function AppLockSetup({ onLogout }) {
   useEffect(() => {
     let later = false
     try { later = sessionStorage.getItem(LATER) === "1" } catch { /* storage blocked */ }
-    if (!atStart || later || !sessionUser() || lockIsOn()) { setShow(false); return }
+    if (!atStart || later || !lockApplies() || lockIsOn()) { setShow(false); return }
     let live = true
     lockSupported().then(ok => { if (live && ok) setShow(true) })
     return () => { live = false }
@@ -45,7 +45,7 @@ export default function AppLockSetup({ onLogout }) {
         <i className="bi bi-fingerprint text-[52px]" />
         <div className="mt-5 text-[21px] font-extrabold">Set up app lock</div>
         <div className="mt-2 text-[13.5px] leading-relaxed text-white/75">
-          All staff need this to use the app. It will ask for your face, fingerprint or phone PIN each time you open it. You stay logged in.
+          You need this to use the app. It will ask for your face, fingerprint or phone PIN each time you open it. You stay logged in.
         </div>
         {error && <div role="alert" className="mt-4 text-[12.5px] font-semibold text-[#FCA5A5]">{error}</div>}
         <button type="button" onClick={turnOn} disabled={busy}

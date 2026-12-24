@@ -18,12 +18,16 @@ export function sessionUser() {
 }
 const nameOf = u => String(u?.u || u?.username || "").toLowerCase()
 
+/* The GM is left out (CEO's decision, 24 Dec 2026). A lock she already set up
+   on her phone is ignored too. */
+export const lockApplies = () => { const u = sessionUser(); return !!u && String(u.role || "").toLowerCase() !== "gm" }
+
 function locks() {
   try { return JSON.parse(read(localStorage, KEY) || "{}") || {} } catch { return {} }
 }
 /* One lock per person, so staff sharing a phone each set up their own and
    don't undo each other's. */
-const myLock = () => { const me = nameOf(sessionUser()); return me ? locks()[me] || null : null }
+const myLock = () => { const me = nameOf(sessionUser()); return me && lockApplies() ? locks()[me] || null : null }
 export const lockIsOn = () => !!myLock()
 
 export const markOpen = () => { write(sessionStorage, OPEN, "1"); write(sessionStorage, LEFT, null) }
