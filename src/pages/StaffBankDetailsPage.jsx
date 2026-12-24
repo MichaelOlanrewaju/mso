@@ -76,7 +76,7 @@ export default function StaffBankDetailsPage() {
         </button>
         <div className="flex-1">
           <div className="text-[16px] font-extrabold text-ink">Staff Bank Details</div>
-          <div className="text-[10px] text-ink-4">For salary payment · Supervisor &amp; Cashier</div>
+          <div className="text-[10px] text-ink-4">For salary payment: supervisors, cashiers and admin</div>
         </div>
       </div>
 
@@ -88,7 +88,7 @@ export default function StaffBankDetailsPage() {
         ) : staff.length === 0 ? (
           <div className="rounded-card border border-border bg-white p-8 text-center shadow-card">
             <i className="bi bi-people mb-2 text-3xl text-ink-4" />
-            <div className="text-[13px] font-semibold text-ink-3">No Supervisor or Cashier accounts found.</div>
+            <div className="text-[13px] font-semibold text-ink-3">No supervisor, cashier or admin accounts found.</div>
           </div>
         ) : (
           <>

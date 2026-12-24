@@ -68,10 +68,10 @@ export default function ProfilePage() {
   const [savingInfo, setSavingInfo] = useState(false)
   const [infoFeedback, setInfoFeedback] = useState(null)
 
-  /* Bank details — Supervisor and Cashier only, confirmed directly.
+  /* Bank details — Supervisor, Cashier and Admin (added 24 Dec 2026).
      Not shown to other roles at all, rather than shown-but-disabled,
      since it isn't relevant to them. */
-  const showBankDetails = auth.role === "supervisor" || auth.role === "cashier"
+  const showBankDetails = ["supervisor", "cashier", "admin"].includes(auth.role)
   const [bankName, setBankName] = useState("")
   const [accountNumber, setAccountNumber] = useState("")
   const [accountName, setAccountName] = useState("")
