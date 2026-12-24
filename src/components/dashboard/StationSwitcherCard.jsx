@@ -19,27 +19,25 @@ import { activeStation, setActiveStation } from "../../utils/station"
  * correct, which is the right trade when the risk is showing one station's
  * figures under another's name.
  */
-export function switchStation(key, role) {
-  if (key === activeStation()) return
-  setActiveStation(key)
-  try {
-    const raw = localStorage.getItem("mso_session")
-    if (raw) {
-      const record = JSON.parse(raw)
-      if (record.user) record.user.station = key
-      localStorage.setItem("mso_session", JSON.stringify(record))
-    }
-  } catch { /* session unavailable: the station set above still applies */ }
-  window.location.href = role === "gm" ? `/dashboard-gm/${key}` : `/dashboard/${key}`
-}
-
 export default function StationSwitcherCard({ show = true }) {
   const navigate = useNavigate()
   if (!show) return null
 
   const current = activeStation()
 
-  const switchTo = key => switchStation(key)
+  const switchTo = key => {
+    if (key === current) return
+    setActiveStation(key)
+    try {
+      const raw = localStorage.getItem("mso_session")
+      if (raw) {
+        const record = JSON.parse(raw)
+        if (record.user) record.user.station = key
+        localStorage.setItem("mso_session", JSON.stringify(record))
+      }
+    } catch { /* session unavailable — the sessionStorage set above still applies */ }
+    window.location.href = `/dashboard/${key}`
+  }
 
   return (
     <div className="mb-4 flex items-center gap-2 rounded-panel border border-border bg-white p-1.5 shadow-card">

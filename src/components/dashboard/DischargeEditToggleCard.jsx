@@ -37,9 +37,9 @@ export default function DischargeEditToggleCard({ role, username }) {
         <i className={`bi ${enabled ? "bi-pencil-fill" : "bi-pencil-slash"}`} style={{ color: enabled ? "#16A34A" : "#DC2626" }} />
       </div>
       <div className="min-w-0 flex-1">
-        <div className="text-[14px] font-bold text-ink">Supervisors can edit discharges</div>
-        <div className="text-[12.5px] text-ink-3">
-          {enabled ? "On. They can correct a discharge they already sent." : "Off. Only you and the GM can."}
+        <div className="text-[13px] font-bold text-ink">Supervisor Discharge Editing</div>
+        <div className="text-[11px] text-ink-4">
+          {enabled ? "Supervisors can edit their discharge records" : "Discharge editing is switched off for supervisors"}
         </div>
       </div>
       <button
@@ -48,10 +48,10 @@ export default function DischargeEditToggleCard({ role, username }) {
         disabled={saving}
         role="switch"
         aria-checked={enabled}
-        className={`relative !min-h-0 h-[28px] w-[48px] flex-shrink-0 rounded-full transition-colors disabled:opacity-50 ${enabled ? "bg-green" : "bg-border"}`}
+        className={`relative h-7 w-12 flex-shrink-0 rounded-full transition-colors disabled:opacity-50 ${enabled ? "bg-green" : "bg-border"}`}
       >
         <span
-          className={`absolute left-0 top-[3px] h-[22px] w-[22px] rounded-full bg-white shadow-sm transition-transform ${enabled ? "translate-x-[22px]" : "translate-x-[3px]"}`}
+          className={`absolute top-[3px] h-[22px] w-[22px] rounded-full bg-white shadow-sm transition-transform ${enabled ? "translate-x-[22px]" : "translate-x-[3px]"}`}
         />
       </button>
     </div>
