@@ -1,4 +1,5 @@
 import React, { useState } from "react"
+import { dayText } from "../home/Waiting"
 
 const naira = n => "₦" + Math.round(Number(n) || 0).toLocaleString("en-NG")
 
@@ -24,7 +25,7 @@ export default function ReviewedCashupsCard({ reviewed = [], onDisapprove, onApp
           <div className="flex h-6 w-6 items-center justify-center rounded-full bg-surface">
             <i className="bi bi-arrow-counterclockwise text-[11px] text-ink-2" />
           </div>
-          <div className="text-[13.5px] font-extrabold tracking-[-0.02em] text-ink">Reviewed cash reconciliations</div>
+          <div className="text-[16px] font-extrabold tracking-[-0.01em] text-ink">Cash-ups you reviewed</div>
         </div>
         <span className="text-[10.5px] font-bold text-ink-3">Last 14 days</span>
       </div>
@@ -38,7 +39,7 @@ export default function ReviewedCashupsCard({ reviewed = [], onDisapprove, onApp
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
-                    <span className="text-[13px] font-extrabold text-ink">{c.date}</span>
+                    <span className="text-[14px] font-bold text-ink">{dayText(c.date)}</span>
                     <span
                       className="rounded-full px-2 py-px text-[10px] font-bold"
                       style={approved ? { background: "#DCFCE7", color: "#166534" } : { background: "#FEE2E2", color: "#991B1B" }}
@@ -46,8 +47,8 @@ export default function ReviewedCashupsCard({ reviewed = [], onDisapprove, onApp
                       {approved ? "Approved" : "Sent back"}
                     </span>
                   </div>
-                  <div className="mt-0.5 text-[11.5px] text-ink-3">
-                    {c.submittedBy || "Cashier"} · To bank {naira(c.toBank)} · Total {naira(c.grandTotal)}
+                  <div className="mt-0.5 text-[13px] text-ink-3">
+                    {c.submittedBy || "Cashier"}, {naira(c.toBank)} to bank from {naira(c.grandTotal)}
                   </div>
                 </div>
                 {!confirming && (approved ? (
@@ -66,7 +67,7 @@ export default function ReviewedCashupsCard({ reviewed = [], onDisapprove, onApp
               {confirming && (
                 <div className="mt-3 rounded-[11px] border border-[#FCA5A5] bg-[#FEF2F2] p-3">
                   <div className="text-[12px] font-bold text-[#991B1B]">
-                    Disapprove {c.date}? It goes back to the cashier to correct and resubmit.
+                    Disapprove {dayText(c.date)}? It goes back to the cashier to correct and resubmit.
                   </div>
                   <input
                     value={reason}

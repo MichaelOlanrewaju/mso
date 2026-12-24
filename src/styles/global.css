@@ -908,3 +908,12 @@ button, a, select, input { transition-property: color, background-color, border-
   }
   .mso-hero-glow { animation: mso-hero-glow-pulse 6s ease-in-out infinite; }
 }
+
+
+/* CEO and GM home: the few older cards still used there take the same paper look. */
+.mso-home { background: #EEF1F6; }
+.mso-home .rounded-card, .mso-home .rounded-panel, .mso-home main > .rounded-\[18px\] {
+  border: 0 !important; border-radius: 6px !important; margin-bottom: 0; transform: none !important;
+  box-shadow: 0 10px 28px -22px rgba(15,23,42,.5) !important;
+}
+.mso-home main .mono { font-family: inherit; }
