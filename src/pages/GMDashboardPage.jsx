@@ -15,8 +15,6 @@ import MorningReadingsCard from "../components/dashboard/MorningReadingsCard"
 import OilCard from "../components/dashboard/OilCard"
 import { TestNotificationButton } from "../components/pwa/PWABanners"
 import PeriodTotalsCard from "../components/dashboard/PeriodTotalsCard"
-import DipSummaryCard from "../components/dashboard/DipSummaryCard"
-import AgoCard from "../components/dashboard/AgoCard"
 import PaymentBreakdown from "../components/dashboard/PaymentBreakdown"
 import TankLevelsCard from "../components/dashboard/TankLevelsCard"
 import SalesTrendCard from "../components/dashboard/SalesTrendCard"
@@ -279,10 +277,6 @@ function GMInner() {
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
                 <div className="lg:col-span-5"><TankLevelsCard status={status} tankLevels={data?.tankLevels} /></div>
                 <div className="lg:col-span-7"><OilLossOverview days={7} compact /></div>
-              </div>
-              <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-12">
-                <div className="lg:col-span-8"><DipSummaryCard status={status} tanks={data?.tanks?.pms} pmsPrice={data?.pmsPrice} /></div>
-                <div className="lg:col-span-4"><AgoCard status={status} ago={data?.tanks?.ago} agoPrice={data?.agoPrice} /></div>
               </div>
               <div className="mt-4"><OilCard /></div>
             </DashboardSection>

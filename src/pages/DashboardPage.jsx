@@ -16,8 +16,6 @@ import MorningReadingsCard from "../components/dashboard/MorningReadingsCard"
 import OilCard from "../components/dashboard/OilCard"
 import SectionLabel from "../components/dashboard/SectionLabel"
 import PeriodTotalsCard from "../components/dashboard/PeriodTotalsCard"
-import DipSummaryCard from "../components/dashboard/DipSummaryCard"
-import AgoCard from "../components/dashboard/AgoCard"
 import PaymentBreakdown from "../components/dashboard/PaymentBreakdown"
 import TankLevelsCard from "../components/dashboard/TankLevelsCard"
 import SalesTrendCard from "../components/dashboard/SalesTrendCard"
@@ -236,8 +234,6 @@ function DashboardInner() {
                   <MorningReadingsCard status={status} tankLevels={data?.tankLevels} pumpMetres={data?.pumpMetres} submittedBy={data?.submittedBy} />
                 </div>
               )}
-              <div className="mb-4"><DipSummaryCard status={status} tanks={data?.tanks?.pms} pmsPrice={data?.pmsPrice} /></div>
-              <AgoCard status={status} ago={data?.tanks?.ago} agoPrice={data?.agoPrice} />
             </DashboardSection>
 
             <DashboardSection id="staff-awards" title="Staff Poll" description="Supervisors & cashiers answer; only you see the results" className="mb-8">
