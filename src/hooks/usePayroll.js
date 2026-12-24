@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { getToken } from "../utils/session"
+import { toBook } from "../utils/payroll"
 
 const SCRIPT_URL = import.meta.env.VITE_SCRIPT_URL
 /* The station now comes from the signed-in user's session, not from a
@@ -158,109 +159,61 @@ export function useStaff(actingUsername, viewStation) {
   return { status, staff, saving, saveStaffMember, inviteStaff, addPayrollOnly, syncAttendants, deleteStaff, refresh: load }
 }
 
-/* ── usePayroll ───────────────────────────────────────────── */
-export function usePayroll(month, username) {
+/* ── usePayrollBook ───────────────────────────────────────── */
+/* Every payroll for this station in one read, keyed by month. Moving between
+   months is instant, one month's figures can never appear under another, and
+   each run can be compared with the one before it. */
+export function usePayrollBook(username) {
   const [status, setStatus] = useState("loading")
-  const [lines, setLines] = useState([])
-  const [saving, setSaving] = useState(false)
+  const [book, setBook] = useState({})
+  const [busy, setBusy] = useState(null) // "save" | "approve" | "reject"
   const isMounted = useRef(true)
-  const loadSeq = useRef(0)
 
   useEffect(() => {
     isMounted.current = true
     return () => { isMounted.current = false }
   }, [])
 
-  const load = useCallback((targetMonth) => {
-    if (!SCRIPT_URL || !targetMonth || !username) { setStatus("idle"); return }
-    const seq = ++loadSeq.current // only the latest month asked for may fill the page
-    setStatus("loading")
-    setLines([])
+  const call = useCallback(async params => {
     const url = new URL(SCRIPT_URL)
-    url.searchParams.set("action", "getPayroll")
-    url.searchParams.set("station", activeStation())
-    url.searchParams.set("month", targetMonth)
-    url.searchParams.set("username", username)
-    url.searchParams.set("token", getToken())
-    fetch(url.toString(), { method: "GET", redirect: "follow" })
-      .then(r => r.json())
-      .then(d => {
-        if (!isMounted.current || seq !== loadSeq.current) return
-        setLines(d.ok ? (d.payroll || []) : [])
-        setStatus("ready")
-      })
-      .catch(() => { if (isMounted.current && seq === loadSeq.current) setStatus("error") })
+    Object.entries({ station: activeStation(), username, token: getToken(), ...params }).forEach(([k, v]) => url.searchParams.set(k, v))
+    const res = await fetch(url.toString(), { method: "GET", redirect: "follow" })
+    return res.json()
   }, [username])
 
-  useEffect(() => { load(month) }, [month, load])
-
-  /* Save via GET to avoid POST/redirect issues with Apps Script */
-  const savePayrollRun = useCallback(async ({ month: targetMonth, lines: payLines, username, remarks }) => {
-    if (!SCRIPT_URL) return { ok: false, error: "Script URL not configured." }
-    if (!payLines || payLines.length === 0) return { ok: false, error: "No staff lines to save — add staff first." }
-    setSaving(true)
+  const load = useCallback(async () => {
+    if (!SCRIPT_URL || !username) return
     try {
-      const url = new URL(SCRIPT_URL)
-      url.searchParams.set("action", "savePayrollGET")
-      url.searchParams.set("station", activeStation())
-      url.searchParams.set("month", targetMonth)
-      url.searchParams.set("username", username || "")
-      url.searchParams.set("token", getToken())
-      url.searchParams.set("remarks", remarks || "")
-      url.searchParams.set("lines", encodeURIComponent(JSON.stringify(payLines)))
-      const res = await fetch(url.toString(), { method: "GET", redirect: "follow" })
-      const text = await res.text()
-      let d
-      try { d = JSON.parse(text) }
-      catch { return { ok: false, error: "Server error. Redeploy Code.gs and run setupAllSheets." } }
-      if (d.ok) load(targetMonth)
+      const d = await call({ action: "getPayroll" })
+      if (!isMounted.current) return
+      if (d.ok) { setBook(toBook(d.payroll || [])); setStatus("ready") }
+      else setStatus(s => (s === "ready" ? s : "error"))
+    } catch {
+      if (isMounted.current) setStatus(s => (s === "ready" ? s : "error"))
+    }
+  }, [call, username])
+
+  useEffect(() => { load() }, [load])
+
+  const act = useCallback(async (kind, params) => {
+    setBusy(kind)
+    try {
+      const d = await call(params)
+      if (d.ok) await load()
       return d
-    } catch (e) {
-      return { ok: false, error: "Network error: " + (e.message || String(e)) }
+    } catch {
+      return { ok: false, error: navigator.onLine ? "Could not reach the server. Try again." : "No internet. Your figures are kept on this phone." }
     } finally {
-      if (isMounted.current) setSaving(false)
+      if (isMounted.current) setBusy(null)
     }
-  }, [load])
+  }, [call, load])
 
-  const approvePayrollRun = useCallback(async ({ month: targetMonth, decision, username }) => {
-    if (!SCRIPT_URL) return { ok: false, error: "Not connected." }
-    const url = new URL(SCRIPT_URL)
-    url.searchParams.set("action", "approvePayroll")
-    url.searchParams.set("station", activeStation())
-    url.searchParams.set("month", targetMonth)
-    url.searchParams.set("decision", decision)
-    url.searchParams.set("username", username || "")
-      url.searchParams.set("token", getToken())
-    try {
-      const res = await fetch(url.toString(), { method: "GET", redirect: "follow" })
-      const d = await res.json()
-      if (d.ok) load(targetMonth)
-      return d
-    } catch (e) {
-      return { ok: false, error: "Network error: " + (e.message || String(e)) }
-    }
-  }, [load])
+  const save = useCallback(({ month, lines, remarks }) =>
+    act("save", { action: "savePayrollGET", month, remarks: remarks || "", lines: encodeURIComponent(JSON.stringify(lines)) }), [act])
+  const decide = useCallback(({ month, decision }) => act(decision, { action: "approvePayroll", month, decision }), [act])
+  const retry = useCallback(() => { setStatus("loading"); load() }, [load])
 
-  const clearPayrollMonth = useCallback(async ({ month: targetMonth, username, force }) => {
-    if (!SCRIPT_URL) return { ok: false, error: "Not connected." }
-    const url = new URL(SCRIPT_URL)
-    url.searchParams.set("action", "clearPayrollMonth")
-    url.searchParams.set("station", activeStation())
-    url.searchParams.set("month", targetMonth)
-    url.searchParams.set("username", username || "")
-    if (force) url.searchParams.set("force", "1")
-    url.searchParams.set("token", getToken())
-    try {
-      const res = await fetch(url.toString(), { method: "GET", redirect: "follow" })
-      const d = await res.json()
-      if (d.ok) load(targetMonth)
-      return d
-    } catch (e) {
-      return { ok: false, error: "Network error: " + (e.message || String(e)) }
-    }
-  }, [load])
-
-  return { status, lines, saving, savePayrollRun, approvePayrollRun, clearPayrollMonth, refresh: () => load(month) }
+  return { status, book, busy, save, decide, retry }
 }
 
 /* ── usePendingPayroll — Owner dashboard ──────────────────── */

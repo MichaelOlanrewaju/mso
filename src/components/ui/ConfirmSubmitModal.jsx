@@ -7,7 +7,7 @@ import { ModalLayer } from "../motion"
 // entry (a misplaced decimal, a forgotten field, a value that's way
 // out of the normal range), which has caused real problems this
 // project before.
-export default function ConfirmSubmitModal({ open, title, subtitle, rows, warnings, onConfirm, onCancel, confirming }) {
+export default function ConfirmSubmitModal({ open, title, subtitle, rows, warnings, onConfirm, onCancel, confirming, confirmLabel, busyLabel, danger }) {
   return (
     <ModalLayer
       open={open}
@@ -17,7 +17,7 @@ export default function ConfirmSubmitModal({ open, title, subtitle, rows, warnin
     >
       <>
         <div className="mb-0.5 flex items-center gap-2">
-          <i className="bi bi-clipboard2-check text-[17px] text-cyan-dark" />
+          <i className="bi bi-clipboard2-check text-[17px] text-brand" />
           <div className="text-[15px] font-extrabold text-ink">{title}</div>
         </div>
         {subtitle && <div className="mb-3.5 mt-1 text-[12px] text-ink-4">{subtitle}</div>}
@@ -55,10 +55,10 @@ export default function ConfirmSubmitModal({ open, title, subtitle, rows, warnin
             type="button"
             onClick={onConfirm}
             disabled={confirming}
-            className="flex flex-1 items-center justify-center gap-2 rounded-[12px] bg-navy py-3 text-[13.5px] font-bold text-white shadow-lift disabled:opacity-60"
+            className={`flex flex-1 items-center justify-center gap-2 rounded-[12px] ${danger ? "bg-[#B42318]" : confirmLabel ? "bg-brand" : "bg-navy"} py-3 text-[13.5px] font-bold text-white shadow-lift disabled:opacity-60`}
           >
             {confirming ? <span className="h-4 w-4 animate-spin-fast rounded-full border-2 border-white/30 border-t-white" /> : <i className="bi bi-check2" />}
-            {confirming ? "Saving…" : "Confirm & Save"}
+            {confirming ? busyLabel || "Saving…" : confirmLabel || "Confirm & Save"}
           </button>
         </div>
       </>

@@ -1,5 +1,7 @@
 import { useEffect, useMemo } from "react"
-import { getStation, themeFor } from "../config/stations"
+import { useLocation } from "react-router-dom"
+import { getStation, STATION_KEYS, themeFor } from "../config/stations"
+import { activeStation } from "../utils/station"
 
 /**
  * Which station am I looking at, and what does it look like?
@@ -18,18 +20,19 @@ import { getStation, themeFor } from "../config/stations"
  * colour.
  */
 export function useStation(auth) {
+  const { pathname } = useLocation()
   /* The station the user is actually working in:
        - a single-station user has it fixed on their Staff row
-       - an owner / `both` user picks one, and it's remembered in the session   */
+       - an owner / `both` user: the station in the address, the same one
+         StationGuard loads figures for, otherwise the last one they chose.
+     This used to read a sessionStorage key nothing wrote to, so an owner at
+     M&M got M&M's figures in Mobil's colours. */
   const key = useMemo(() => {
-    const picked = typeof sessionStorage !== "undefined"
-      ? sessionStorage.getItem("mso.activeStation")
-      : null
     const own = auth?.station
-    if (own && own !== "both") return own          // fixed to their own station
-    if (picked) return picked                      // owner's choice this session
-    return "mso"                                   // sensible default
-  }, [auth?.station])
+    if (own && own !== "both") return own
+    const inUrl = String(pathname.split("/")[2] || "").toLowerCase()
+    return STATION_KEYS.includes(inUrl) ? inUrl : activeStation()
+  }, [auth?.station, pathname])
 
   const station = getStation(key)
   const theme = themeFor(key)
@@ -51,18 +54,6 @@ export function useStation(auth) {
   }, [key, theme])
 
   return { key, station, theme, name: station.name, short: station.short }
-}
-
-/* Set the active station for this session. Only meaningful for owners and
-   `both` users — a supervisor assigned to one station cannot switch. */
-export function setActiveStation(key) {
-  try { sessionStorage.setItem("mso.activeStation", String(key).toLowerCase()) } catch { /* private mode */ }
-}
-
-export function getActiveStation(auth) {
-  const own = auth?.station
-  if (own && own !== "both") return own
-  try { return sessionStorage.getItem("mso.activeStation") || "mso" } catch { return "mso" }
 }
 
 export default useStation
