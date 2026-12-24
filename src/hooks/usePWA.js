@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react"
 import { activeStation } from "../utils/station"
 import { getToken } from "../utils/session"
+import { monthLabel } from "../utils/payMonth"
 
 /* ── usePWA ─────────────────────────────────────────────────
    Manages:
@@ -210,7 +211,7 @@ export function useLiveNotifications({ enabled, station = "mso", username }) {
           ;(payRes.pending || []).forEach(p => {
             const id = `payroll-${p.month}`
             if (!seen.has(id)) {
-              fireNotification("Payroll pending approval", `${p.month} payroll is awaiting your review`, `/payroll/${activeStation()}`)
+              fireNotification("Payroll pending approval", `${monthLabel(p.month)} payroll is awaiting your review`, `/payroll/${activeStation()}`)
               newlySeen.push(id)
             }
           })

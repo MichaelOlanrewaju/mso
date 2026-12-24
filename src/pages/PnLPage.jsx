@@ -9,6 +9,7 @@ import { naira, litres, litresValue } from "../utils/format"
 import { getToken } from "../utils/session"
 import { readJsonReply } from "../utils/readReply"
 import { toLocalISO } from "../utils/dateRange"
+import { monthLabel } from "../utils/payMonth"
 import { PageHeader, SectionHeader, StatCard, StatusBadge, DataToolbar, EmptyState } from "../components/ui/system/Ui"
 
 const SCRIPT_URL = import.meta.env.VITE_SCRIPT_URL
@@ -320,7 +321,7 @@ export default function PnLPage() {
                 not the day-to-day Expenses log). */}
             {data.staffSalary > 0 && (
               <SummaryRow label="Staff Salary" value={`− ${naira(data.staffSalary)}`} tone="red"
-                hint={data.staffSalaryMonths?.length ? `Approved payroll: ${data.staffSalaryMonths.join(", ")}` : "Approved payroll for this period"} />
+                hint={data.staffSalaryMonths?.length ? `Approved payroll: ${data.staffSalaryMonths.map(monthLabel).join(", ")}` : "Approved payroll for this period"} />
             )}
 
             {/* Oil Loss — fuel paid for but never received (ordered minus actual litres on a delivery).

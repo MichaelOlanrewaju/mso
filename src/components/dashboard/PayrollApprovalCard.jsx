@@ -1,11 +1,7 @@
 import React, { useState } from "react"
 import { useNavigate } from "react-router-dom"
-
-function monthLabel(month) {
-  if (!month) return ""
-  const [y, m] = month.split("-")
-  return new Date(Number(y), Number(m) - 1, 1).toLocaleDateString("en-NG", { month: "long", year: "numeric" })
-}
+import { monthLabel } from "../../utils/payMonth"
+import { activeStation } from "../../utils/station"
 
 export default function PayrollApprovalCard({ pendingPayroll = [], onApprove, onReject }) {
   const navigate = useNavigate()
@@ -49,7 +45,7 @@ export default function PayrollApprovalCard({ pendingPayroll = [], onApprove, on
                   </div>
                 </div>
                 <button type="button"
-                  onClick={() => navigate(`/payroll-mso?month=${p.month}`)}
+                  onClick={() => navigate(`/payroll/${activeStation()}?month=${p.month}`)}
                   className="flex-shrink-0 text-[11px] font-semibold text-cyan-dark underline-offset-2 hover:underline">
                   View detail →
                 </button>

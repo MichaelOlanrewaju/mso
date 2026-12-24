@@ -9,31 +9,9 @@ import { useAuth, dashboardPathFor } from "../hooks/useAuth"
 import { useStaff, usePayroll, usePendingPayroll } from "../hooks/usePayroll"
 import { usePageTitle } from "../hooks/usePageTitle"
 import { naira } from "../utils/format"
+import { defaultPayMonth, isThirteenth, monthLabel, normaliseMonth, payMonthOptions } from "../utils/payMonth"
 import { PrintHeader } from "../components/ui/PrintElements"
 import ConfirmSubmitModal from "../components/ui/ConfirmSubmitModal"
-
-function currentMonth() {
-  const d = new Date()
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`
-}
-
-function normaliseMonth(raw) {
-  if (!raw) return ""
-  const s = String(raw).trim()
-  if (/^\d{4}-\d{2}$/.test(s)) return s
-  const d = new Date(s)
-  if (!isNaN(d.getTime()))
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`
-  return s
-}
-
-function monthLabel(m) {
-  const s = normaliseMonth(m)
-  if (!s) return "—"
-  const [y, mo] = s.split("-")
-  return new Date(Number(y), Number(mo) - 1, 1)
-    .toLocaleDateString("en-NG", { month: "long", year: "numeric" })
-}
 
 const ROLE_LABELS = { ceo:"CEO", owner:"CEO", gm:"General Manager", supervisor:"Supervisor", cashier:"Cashier", attendant:"Attendant" }
 const PALETTE = ["var(--brand-accent)","#16A34A","var(--brand-accent)","#DC2626","#7C3AED","#0891B2","#059669"]
@@ -55,6 +33,15 @@ function Avatar({ name, size = 40 }) {
       style={{ width: size, height: size, background: bg, fontSize: size * 0.34 }}>
       {letters}
     </div>
+  )
+}
+
+function PayMonthSelect({ value, onChange }) {
+  return (
+    <select aria-label="Pay period" value={value} onChange={e => onChange(e.target.value)}
+      className="-ml-1 min-h-[36px] max-w-full bg-transparent pr-6 text-[18px] font-extrabold text-ink outline-none [color-scheme:light]">
+      {payMonthOptions(value).map(m => <option key={m} value={m}>{monthLabel(m)}</option>)}
+    </select>
   )
 }
 
@@ -135,7 +122,7 @@ function SummaryStrip({ items }) {
 ───────────────────────────────────────────────────────────── */
 function GMView({ auth, navigate }) {
   const [searchParams] = useSearchParams()
-  const [month, setMonth] = useState(searchParams.get("month") || currentMonth())
+  const [month, setMonth] = useState(searchParams.get("month") || defaultPayMonth())
   const [tab, setTab] = useState("run")
   const { status: staffStatus, staff, syncAttendants } = useStaff(auth.username)
   const { status: payStatus, lines, saving, savePayrollRun } = usePayroll(month, auth.username)
@@ -145,6 +132,7 @@ function GMView({ auth, navigate }) {
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [syncing, setSyncing] = useState(false)
   const seededKey = useRef("")
+  const is13 = isThirteenth(month) // amounts start empty: the GM decides each one
   usePageTitle(`Payroll — ${getStation(activeStation()).name}`)
 
   // Seed draft ONLY for fresh months (no existing record)
@@ -160,7 +148,7 @@ function GMView({ auth, navigate }) {
       const d = {}
       staff.forEach(s => {
         if (s.name && s.name.trim()) {
-          d[s.name] = { role: s.role, basicSalary: s.basicSalary || 0, allowances: 0, deductions: 0, bonus: 0 }
+          d[s.name] = { role: s.role, basicSalary: is13 ? "" : s.basicSalary || 0, usual: s.basicSalary || 0, allowances: 0, deductions: 0, bonus: 0 }
         }
       })
       setDraft(d)
@@ -270,14 +258,17 @@ function GMView({ auth, navigate }) {
 
   const reviewRows = [
     { label: "Staff", value: String(draftTotals.count) },
-    { label: "Total Basic", value: naira(draftTotals.b) },
+    { label: is13 ? "Total 13th Month" : "Total Basic", value: naira(draftTotals.b) },
     { label: "Total Shortages", value: `− ${naira(draftTotals.sh)}` },
     { label: "Net Payroll", value: naira(draftTotals.net) },
     ...(remarks.trim() ? [{ label: "Remarks", value: remarks.trim() }] : []),
   ]
   const reviewWarnings = []
-  if (draftEntries.some(([, l]) => !Number(l.basicSalary))) {
-    reviewWarnings.push("At least one staff member has no Basic Salary entered — double-check before submitting.")
+  const unpaid = draftEntries.filter(([, l]) => !Number(l.basicSalary)).map(([n]) => n)
+  if (unpaid.length) {
+    reviewWarnings.push(is13
+      ? `No 13th month amount for ${unpaid.length} staff: ${unpaid.slice(0, 5).join(", ")}${unpaid.length > 5 ? "…" : ""}. They will get nothing.`
+      : "At least one staff member has no Basic Salary entered — double-check before submitting.")
   }
   if (!remarks.trim()) {
     reviewWarnings.push("No remarks added — if anything's unusual this month, the owner won't see context unless you add it.")
@@ -328,9 +319,10 @@ function GMView({ auth, navigate }) {
             <div className="mb-4 flex items-center justify-between rounded-[14px] bg-white px-4 py-3.5 shadow-sm">
               <div>
                 <div className="mb-0.5 text-[9.5px] font-bold uppercase tracking-[0.8px] text-ink-4">Pay Period</div>
-                <input type="month" value={month} max={currentMonth()}
-                  onChange={e => { if (e.target.value) { setMonth(e.target.value); seededKey.current = ""; setFeedback(null) } }}
-                  className="bg-transparent text-[18px] font-extrabold text-ink outline-none [color-scheme:light]" />
+                <PayMonthSelect value={month} onChange={m => { setMonth(m); setDraft(null); setRemarks(""); seededKey.current = ""; setFeedback(null) }} />
+                <div className="mt-0.5 text-[11px] text-ink-4">
+                  {isThirteenth(month) ? "Extra pay, separate from December salary" : `For work done in ${monthLabel(month)}`}
+                </div>
               </div>
               {runStatus && <StatusChip status={runStatus} />}
             </div>
@@ -478,7 +470,7 @@ function GMView({ auth, navigate }) {
                         <div className="text-[11px] text-ink-4">{draftTotals.count} staff · net payroll</div>
                       </div>
                       <div className="grid grid-cols-2 gap-px border-t border-border bg-border">
-                        {[["Basic", naira(draftTotals.b), "text-ink"], ["Shortages", naira(draftTotals.sh), "text-red"]].map(([l, v, c]) => (
+                        {[[is13 ? "13th month" : "Basic", naira(draftTotals.b), "text-ink"], ["Shortages", naira(draftTotals.sh), "text-red"]].map(([l, v, c]) => (
                           <div key={l} className="bg-white px-3 py-2.5">
                             <div className="text-[9px] font-bold uppercase tracking-[0.5px] text-ink-4">{l}</div>
                             <div className={`mono text-[13px] font-bold ${c}`}>{v}</div>
@@ -488,12 +480,18 @@ function GMView({ auth, navigate }) {
                     </div>
 
                     {/* Staff rows */}
-                    <div className="mb-1.5 text-[10px] font-bold uppercase tracking-[1px] text-ink-4">Staff Salary</div>
+                    <div className="mb-1.5 text-[10px] font-bold uppercase tracking-[1px] text-ink-4">{is13 ? "13th Month Salary · tap a name to enter the amount" : "Staff Salary"}</div>
                     <div className="mb-5 overflow-hidden rounded-[16px] bg-white shadow-sm">
                       {draftEntries.map(([name, line], idx) => (
                         <EditableRow key={name} name={name} line={line}
                           isLast={idx === draftEntries.length - 1}
-                          onChange={(f, v) => setDraft(prev => ({ ...prev, [name]: { ...prev[name], [f]: v } }))} />
+                          is13={is13}
+                          onChange={(f, v) => setDraft(prev => {
+                            /* After a rejection there is no draft yet: start from the
+                               submitted lines, or the edit crashes and loses everyone else. */
+                            const base = prev || activeDraft
+                            return { ...base, [name]: { ...base[name], [f]: v } }
+                          })} />
                       ))}
                     </div>
 
@@ -594,7 +592,7 @@ function GMView({ auth, navigate }) {
    and Allowance no longer factors into the calculation at all.
    Collapsed state shows the computed Net Pay directly, so GM can scan
    every staff member's final figure without opening each one. */
-function EditableRow({ name, line, isLast, onChange }) {
+function EditableRow({ name, line, isLast, onChange, is13 }) {
   const [open, setOpen] = useState(false)
   const basic = Number(line.basicSalary) || 0
   const daysWorked = Number(line.allowances) || 0
@@ -620,7 +618,7 @@ function EditableRow({ name, line, isLast, onChange }) {
         <div className="border-t border-surface bg-[#F8F9FC] px-4 pb-4 pt-3">
           <div className="grid grid-cols-2 gap-3">
             <label>
-              <span className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.4px] text-ink-4">Basic Salary (₦)</span>
+              <span className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.4px] text-ink-4">{is13 ? "13th Month (₦)" : "Basic Salary (₦)"}</span>
               <input type="number" inputMode="decimal" min="0" step="1"
                 value={line.basicSalary}
                 onChange={e => onChange("basicSalary", e.target.value)}
@@ -633,6 +631,7 @@ function EditableRow({ name, line, isLast, onChange }) {
                 onChange={e => onChange("deductions", e.target.value)}
                 className="mono w-full rounded-[9px] border-2 border-border bg-white px-3 py-2.5 text-[14px] font-bold text-ink outline-none focus:border-navy" />
             </label>
+            {!is13 && <>
             <label>
               <span className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.4px] text-ink-4">Days Worked</span>
               <input type="number" inputMode="numeric" min="0" step="1"
@@ -647,13 +646,17 @@ function EditableRow({ name, line, isLast, onChange }) {
                 onChange={e => onChange("bonus", e.target.value)}
                 className="mono w-full rounded-[9px] border-2 border-border bg-white px-3 py-2.5 text-[14px] font-bold text-ink outline-none focus:border-navy" />
             </label>
+            </>}
           </div>
+          {is13 && line.usual > 0 && <div className="mt-2.5 text-[11px] text-ink-4">Usual monthly salary: {naira(line.usual)}</div>}
           <div className="mt-2.5 flex flex-wrap items-center gap-1.5 rounded-[8px] bg-surface px-3 py-2 text-[11px]">
             <span className="font-bold text-ink">{naira(basic)}</span>
-            <span className="text-ink-4">×</span>
-            <span className="font-bold text-cyan-dark">{totalDays > 0 ? `${daysWorked}/${totalDays} days` : "full pay"}</span>
-            <span className="text-ink-4">=</span>
-            <span className="font-bold text-ink">{naira(prorated)}</span>
+            {!is13 && <>
+              <span className="text-ink-4">×</span>
+              <span className="font-bold text-cyan-dark">{totalDays > 0 ? `${daysWorked}/${totalDays} days` : "full pay"}</span>
+              <span className="text-ink-4">=</span>
+              <span className="font-bold text-ink">{naira(prorated)}</span>
+            </>}
             <span className="font-bold text-red">− {naira(Number(line.deductions) || 0)}</span>
             <span className="ml-auto font-extrabold text-navy">= {naira(net)}</span>
           </div>
@@ -668,7 +671,7 @@ function EditableRow({ name, line, isLast, onChange }) {
 ───────────────────────────────────────────────────────────── */
 function OwnerView({ auth, navigate }) {
   const [searchParams] = useSearchParams()
-  const [month, setMonth] = useState(searchParams.get("month") || currentMonth())
+  const [month, setMonth] = useState(searchParams.get("month") || defaultPayMonth())
   const { status: payStatus, lines, approvePayrollRun } = usePayroll(month, auth.username)
   const { pending } = usePendingPayroll(auth.username)
   const [feedback, setFeedback] = useState(null)
@@ -793,9 +796,7 @@ function OwnerView({ auth, navigate }) {
         <div className="mb-4 flex items-center justify-between rounded-[14px] bg-white px-4 py-3.5 shadow-sm">
           <div>
             <div className="mb-0.5 text-[9.5px] font-bold uppercase tracking-[0.8px] text-ink-4">Viewing Period</div>
-            <input type="month" value={month} max={currentMonth()}
-              onChange={e => { if (e.target.value) { setMonth(e.target.value); setFeedback(null) } }}
-              className="bg-transparent text-[18px] font-extrabold text-ink outline-none [color-scheme:light]" />
+            <PayMonthSelect value={month} onChange={m => { setMonth(m); setFeedback(null) }} />
           </div>
           {runStatus && <StatusChip status={runStatus} />}
         </div>

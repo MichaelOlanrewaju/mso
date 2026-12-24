@@ -164,6 +164,7 @@ export function usePayroll(month, username) {
   const [lines, setLines] = useState([])
   const [saving, setSaving] = useState(false)
   const isMounted = useRef(true)
+  const loadSeq = useRef(0)
 
   useEffect(() => {
     isMounted.current = true
@@ -172,7 +173,9 @@ export function usePayroll(month, username) {
 
   const load = useCallback((targetMonth) => {
     if (!SCRIPT_URL || !targetMonth || !username) { setStatus("idle"); return }
+    const seq = ++loadSeq.current // only the latest month asked for may fill the page
     setStatus("loading")
+    setLines([])
     const url = new URL(SCRIPT_URL)
     url.searchParams.set("action", "getPayroll")
     url.searchParams.set("station", activeStation())
@@ -182,11 +185,11 @@ export function usePayroll(month, username) {
     fetch(url.toString(), { method: "GET", redirect: "follow" })
       .then(r => r.json())
       .then(d => {
-        if (!isMounted.current) return
+        if (!isMounted.current || seq !== loadSeq.current) return
         setLines(d.ok ? (d.payroll || []) : [])
         setStatus("ready")
       })
-      .catch(() => { if (isMounted.current) setStatus("error") })
+      .catch(() => { if (isMounted.current && seq === loadSeq.current) setStatus("error") })
   }, [username])
 
   useEffect(() => { load(month) }, [month, load])

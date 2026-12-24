@@ -36,6 +36,7 @@ import ReviewedCashupsCard from "../components/dashboard/ReviewedCashupsCard"
 import { useDashboardData } from "../hooks/useDashboardData"
 import { useShortages } from "../hooks/useShortages"
 import { usePendingPayroll } from "../hooks/usePayroll"
+import { monthLabel } from "../utils/payMonth"
 import { usePageTitle } from "../hooks/usePageTitle"
 import { initials, roleLabel, naira, litres } from "../utils/format"
 import ExecutiveHeader from "../components/executive/ExecutiveHeader"
@@ -158,13 +159,13 @@ function DashboardInner() {
 
   const handleApprovePayroll = month =>
     pendingPayroll.length && pendingPayrollApprove({ month, decision: "approve", username: auth.username }).then(d => {
-      if (d.ok) toast.showToast("Approved", `${month} payroll approved`, "ok")
+      if (d.ok) toast.showToast("Approved", `${monthLabel(month)} payroll approved`, "ok")
       else toast.showToast("Could not approve", d.error || "Try again", "err")
     })
 
   const handleRejectPayroll = month =>
     pendingPayroll.length && pendingPayrollApprove({ month, decision: "reject", username: auth.username }).then(d => {
-      if (d.ok) toast.showToast("Rejected", `${month} payroll rejected — GM can revise`, "ok")
+      if (d.ok) toast.showToast("Rejected", `${monthLabel(month)} payroll rejected — GM can revise`, "ok")
       else toast.showToast("Could not reject", d.error || "Try again", "err")
     })
 

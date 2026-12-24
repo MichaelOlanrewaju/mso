@@ -1,5 +1,6 @@
 import { useSharedPhones } from "../../hooks/useSharedPhones"
 import React from "react"
+import { monthLabel } from "../../utils/payMonth"
 import { litres } from "../../utils/format"
 import { useNavigate } from "react-router-dom"
 import { activeStation } from "../../utils/station"
@@ -92,10 +93,7 @@ function buildShortageAlerts(shortages, onReview) {
 function buildPayrollAlerts(pendingPayroll, onNavigate) {
   if (!pendingPayroll || !pendingPayroll.length) return []
   return pendingPayroll.map(p => {
-    const [y, m] = (p.month || "").split("-")
-    const label = y && m
-      ? new Date(Number(y), Number(m) - 1, 1).toLocaleDateString("en-NG", { month: "long", year: "numeric" })
-      : p.month
+    const label = monthLabel(p.month)
     return {
       key: `payroll-${p.month}`,
       icon: "bi-wallet2",
