@@ -1,3 +1,4 @@
+import { activeStation } from "../utils/station"
 import React, { useCallback, useEffect, useState } from "react"
 import BootStall from "../components/ui/BootStall"
 import { useNavigate } from "react-router-dom"
@@ -300,7 +301,7 @@ export default function StockBatchesPage() {
       <SafeAreaDebug />
       <div className="sticky top-0 z-10 bg-white px-4 pb-3 pt-[calc(env(safe-area-inset-top)+12px)] shadow-sm">
         <div className="flex items-center justify-between">
-          <button type="button" onClick={() => navigate(`/stock-pl/${auth.station}`)} className="text-[13px] font-bold text-ink-3">
+          <button type="button" onClick={() => navigate(`/stock-pl/${activeStation()}`)} className="text-[13px] font-bold text-ink-3">
             <i className="bi bi-chevron-left mr-1" />Records
           </button>
           <div className="text-[14px] font-extrabold text-ink">Fuel Deliveries</div>

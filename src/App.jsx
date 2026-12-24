@@ -100,7 +100,7 @@ export default function App() {
   /* Fresh start for multi-station GMs: every time the app is launched (a new browser/app session —
      not a reload inside it), a GM who can pick a station lands on the start page, exactly like the CEO,
      instead of silently resuming wherever they were. Gives them a clear starting point and a chance to
-     refresh. A reload inside the same session does not trigger it again (sessionStorage flag). */
+     refresh. A notification that opens a particular page still goes to that page. A reload inside the same session does not trigger it again (sessionStorage flag). */
   const navigate = useNavigate()
   useEffect(() => {
     if (auth.loading || !auth.user) return
@@ -108,7 +108,7 @@ export default function App() {
     try { seen = sessionStorage.getItem("mso_launch_seen") === "1" } catch (e) { seen = true }
     if (seen) return
     try { sessionStorage.setItem("mso_launch_seen", "1") } catch (e) { return }
-    if ((auth.role === "gm" || auth.role === "admin") && auth.canPickStation && location.pathname !== "/select") navigate("/select", { replace: true })
+    if ((auth.role === "gm" || auth.role === "admin") && auth.canPickStation && /^\/(dashboard|login|$)/.test(location.pathname)) navigate("/select", { replace: true })
   }, [auth.loading, auth.user]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const isSupervisor = !auth.loading && auth.user && auth.role === "supervisor"

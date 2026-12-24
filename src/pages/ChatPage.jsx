@@ -614,7 +614,7 @@ function ChatInner() {
       const remembered = sessionStorage.getItem(stationMemoryKey)
       if (remembered === "mso" || remembered === "mrs") return remembered
     } catch {}
-    return auth.station && auth.station !== "both" ? auth.station : "mso"
+    return activeStation()
   })
   /* True only during the brief window between tapping the toggle and the
      new station's data arriving — used to show a clear loading state

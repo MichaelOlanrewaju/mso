@@ -294,7 +294,7 @@ export default function StockPLPage() {
           <div className="text-[13px] font-extrabold text-ink">Tank and Pump Analysis</div>
           <div className="w-[44px]" />
         </div>
-        <button type="button" onClick={() => navigate(`/stock-pl/${auth.station}/batches`)}
+        <button type="button" onClick={() => navigate(`/stock-pl/${activeStation()}/batches`)}
           className="mt-3.5 flex w-full items-center gap-3 rounded-[16px] px-4 py-3 text-left transition-transform active:scale-[0.99]"
           style={{ background: "linear-gradient(135deg, #EEF2FF 0%, #E0E7FF 100%)" }}>
           <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-[12px]" style={{ background: "rgba(67,56,202,0.14)" }}>

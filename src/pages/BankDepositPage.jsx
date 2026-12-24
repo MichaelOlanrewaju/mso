@@ -1,3 +1,4 @@
+import { activeStation } from "../utils/station"
 import { toLocalISO } from "../utils/dateRange"
 import React, { useEffect, useRef, useState } from "react"
 import { useNavigate } from "react-router-dom"
@@ -34,9 +35,7 @@ export default function BankDepositPage() {
   const navigate = useNavigate()
   const toast = useToast()
 
-  const [station, setStation] = useState(
-    auth.station && auth.station !== "both" ? auth.station : "mso"
-  )
+  const [station, setStation] = useState(activeStation)
   usePageTitle(`Bank Deposits — ${getStation(station).name}`)
 
   const {

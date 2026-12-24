@@ -401,7 +401,7 @@ export default function ProfilePage() {
               <div className="flex items-center justify-between">
                 <div>
                   <div className="text-[13px] font-semibold text-ink">@{auth.username}</div>
-                  <div className="text-[11px] text-ink-4">{roleLabel[auth.role] || auth.role} · {getStation(auth.station).name}</div>
+                  <div className="text-[11px] text-ink-4">{roleLabel[auth.role] || auth.role} · {getStation(activeStation()).name}</div>
                 </div>
                 <button type="button"
                   onClick={() => { auth.logout(); navigate("/login") }}

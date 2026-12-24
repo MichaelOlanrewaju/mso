@@ -28,15 +28,17 @@ export default function StationSwitcherCard({ show = true }) {
   const switchTo = key => {
     if (key === current) return
     setActiveStation(key)
+    let role = ""
     try {
       const raw = localStorage.getItem("mso_session")
       if (raw) {
         const record = JSON.parse(raw)
+        role = record.user?.role
         if (record.user) record.user.station = key
         localStorage.setItem("mso_session", JSON.stringify(record))
       }
     } catch { /* session unavailable — the sessionStorage set above still applies */ }
-    window.location.href = `/dashboard/${key}`
+    window.location.href = role === "gm" ? `/dashboard-gm/${key}` : `/dashboard/${key}`
   }
 
   return (

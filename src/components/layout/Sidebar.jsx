@@ -156,7 +156,7 @@ export default function Sidebar({ isGM, isOwner, isAdmin, canPickStation, homePa
           <Stagger as="nav" gap={0.045} delay={0.1} aria-label="Primary navigation" className="min-h-0 flex-1 overflow-y-auto pr-0.5">
             {sections.map(section => {
               if (section.ownerOrGm && !ownerOrGm) return null
-              if (section.pickOnly && !canPickStation) return null
+              if (section.pickOnly && !(canPickStation || isGM || isOwner)) return null
               return (
                 <StaggerItem key={section.label} className={`mb-4 ${section.desktopOnly ? "hidden lg:block" : ""}`}>
                   <div className="mb-1.5 px-2 text-[8.5px] font-extrabold uppercase tracking-[.14em] text-ink-4">

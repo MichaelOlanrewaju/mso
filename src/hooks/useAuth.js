@@ -8,6 +8,14 @@ const SESSION_KEY = "mso_session"
 const LEGACY_KEY = "mso_u"
 const EXPIRY_MS = 30 * 24 * 60 * 60 * 1000 // 30 days, matches mso-auth.js
 
+/* CEO, owner and GM work across every station, so they are never tied to one,
+   whatever the Staff sheet says. Where they are is their own last choice
+   (activeStation). Tying a GM to the sheet's station sent her back to it a
+   moment after every switch and hid the station picker. */
+const ROAMING = ["ceo", "owner", "gm"]
+const freeStation = u =>
+  u && ROAMING.includes(String(u.role || "").trim().toLowerCase()) ? { ...u, station: null, pick: true } : u
+
 export function dashboardPathFor(sessionUser) {
   const role = sessionUser.role
   const username = sessionUser.u || sessionUser.username
@@ -89,7 +97,7 @@ function readSession() {
       // ignore write failure (private mode, full storage, etc.)
     }
 
-    return record.user
+    return freeStation(record.user)
   } catch (e) {
     clearSession()
     return null
@@ -177,12 +185,13 @@ export function useAuth({ requireAuth = false, stationFilter = null } = {}) {
           const low = v => String(v || "").trim().toLowerCase()
           // "both", blank and null all mean "no fixed station"
           const fixed = v => (low(v) === "both" || low(v) === "null" ? "" : low(v))
-          const roleChanged = low(d.user.role) !== low(current.role)
-          const stationChanged = fixed(d.user.station) !== fixed(current.station)
+          const server = freeStation({ role: d.user.role, station: fixed(d.user.station) || null, pick: !fixed(d.user.station) })
+          const roleChanged = low(server.role) !== low(current.role)
+          const stationChanged = fixed(server.station) !== fixed(current.station)
           if (!roleChanged && !stationChanged) return
 
           /* Persist the server's version and apply it live. */
-          const merged = { ...current, role: d.user.role, station: fixed(d.user.station) || null, pick: ["ceo", "owner"].includes(low(d.user.role)) || !fixed(d.user.station), name: d.user.name || current.name }
+          const merged = { ...current, ...server, name: d.user.name || current.name }
           try {
             const raw = window.localStorage.getItem(SESSION_KEY) || window.sessionStorage.getItem(SESSION_KEY)
             const rec = raw ? JSON.parse(raw) : { savedAt: Date.now() }
@@ -229,7 +238,8 @@ export function useAuth({ requireAuth = false, stationFilter = null } = {}) {
   }, [])
 
   const login = useCallback(
-    sessionUser => {
+    account => {
+      const sessionUser = freeStation(account)
       try {
         sessionStorage.removeItem("mso.stationSynced")
         window.localStorage.setItem(SESSION_KEY, JSON.stringify({ user: sessionUser, savedAt: Date.now() }))
