@@ -25,7 +25,6 @@ import AlertsCard from "../components/dashboard/AlertsCard"
 import StationSwitcherCard from "../components/dashboard/StationSwitcherCard"
 import QuickActionsCard from "../components/dashboard/QuickActionsCard"
 import PayrollApprovalCard from "../components/dashboard/PayrollApprovalCard"
-import StaffAwardsResultsCard from "../components/dashboard/StaffAwardsResultsCard"
 import { NotificationPrompt, TestNotificationButton } from "../components/pwa/PWABanners"
 import { useAuth } from "../hooks/useAuth"
 import { usePWA, useLiveNotifications } from "../hooks/usePWA"
@@ -59,7 +58,6 @@ function delay(step) {
 
 const SECTIONS_CEO = [
   { id: "operations", label: "Operations" },
-  { id: "staff-awards", label: "Staff Poll" },
   { id: "approvals", label: "Approvals" },
   { id: "actions", label: "Quick actions" },
   { id: "performance", label: "Performance" },
@@ -234,10 +232,6 @@ function DashboardInner() {
                   <MorningReadingsCard status={status} tankLevels={data?.tankLevels} pumpMetres={data?.pumpMetres} submittedBy={data?.submittedBy} />
                 </div>
               )}
-            </DashboardSection>
-
-            <DashboardSection id="staff-awards" title="Staff Poll" description="Supervisors & cashiers answer; only you see the results" className="mb-8">
-              <StaffAwardsResultsCard username={auth.username} />
             </DashboardSection>
 
             <DashboardSection id="approvals" title="Approvals & alerts" description="Review, approve or send back" className="mb-8">

@@ -61,7 +61,6 @@ const PnLPage                = lazy(() => import("./pages/PnLPage"))
 const StockPLPage            = lazy(() => import("./pages/StockPLPage"))
 const StockBatchesPage       = lazy(() => import("./pages/StockBatchesPage"))
 const NotesPage              = lazy(() => import("./pages/NotesPage"))
-const StaffAwardsVotePage    = lazy(() => import("./pages/StaffAwardsVotePage"))
 const NotFoundPage           = lazy(() => import("./pages/NotFoundPage"))
 
 function RouteLoading() {
@@ -172,7 +171,6 @@ export default function App() {
           {/* Private notes (CEO/GM) — not tied to a station, so no station guard; the page itself checks the role. */}
           <Route path="/notes" element={<NotesPage />} />
           <Route path="/notes/:noteId" element={<NotesPage />} />
-          <Route path="/staff-awards/vote" element={<StaffAwardsVotePage />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/station-assignments" element={<StationAssignmentPage />} />
           <Route path="/correct-prices" element={<PriceCorrectionPage />} />
