@@ -22,6 +22,7 @@ import TransactionsCard from "../components/dashboard/TransactionsCard"
 import AlertsCard from "../components/dashboard/AlertsCard"
 import StationSwitcherCard from "../components/dashboard/StationSwitcherCard"
 import QuickActionsCard from "../components/dashboard/QuickActionsCard"
+import ThankYouNote from "../components/dashboard/ThankYouNote"
 import { useAuth, dashboardPathFor } from "../hooks/useAuth"
 import { usePWA, useLiveNotifications } from "../hooks/usePWA"
 import { useEditRequests, useCashupApprovals } from "../hooks/useApprovals"
@@ -185,6 +186,7 @@ function GMInner() {
 
         <div className="flex-1 p-3.5 pb-[100px] md:p-7 md:pb-8">
           <div className="mx-auto w-full max-w-[1320px]">
+            <ThankYouNote />
             <ExecutiveHeader
               variant="gm"
               name={auth.name || auth.username}

@@ -24,6 +24,7 @@ import ExpensesCard from "../components/dashboard/ExpensesCard"
 import AlertsCard from "../components/dashboard/AlertsCard"
 import StationSwitcherCard from "../components/dashboard/StationSwitcherCard"
 import QuickActionsCard from "../components/dashboard/QuickActionsCard"
+import ThankYouNote from "../components/dashboard/ThankYouNote"
 import PayrollApprovalCard from "../components/dashboard/PayrollApprovalCard"
 import { NotificationPrompt, TestNotificationButton } from "../components/pwa/PWABanners"
 import { useAuth } from "../hooks/useAuth"
@@ -200,6 +201,7 @@ function DashboardInner() {
 
         <main className="mso-mobile-page-space flex-1 p-3.5 pb-[calc(82px+var(--sab))] md:p-7 md:pb-8">
           <div className="mso-page-content mx-auto w-full max-w-[1320px]">
+            <ThankYouNote />
             <ExecutiveHeader
               variant="ceo"
               name={auth.name || auth.username}

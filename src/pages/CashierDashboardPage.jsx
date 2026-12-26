@@ -12,6 +12,7 @@ import { useCashupData } from "../hooks/useCashupData"
 import { usePageTitle } from "../hooks/usePageTitle"
 import { naira, initials } from "../utils/format"
 import { StaffNotifications } from "../components/pwa/PWABanners"
+import ThankYouNote from "../components/dashboard/ThankYouNote"
 
 const HERO_STYLES = {
   pending: { bg: "linear-gradient(135deg, #06091A, #0D1226)", label: "Pending Cashup", sub: "Waiting for supervisor to submit dip readings" },
@@ -105,6 +106,7 @@ function CashierInner() {
       </div>
 
       <div className="mx-auto max-w-[540px] px-4 py-4">
+        <ThankYouNote />
         <StaffNotifications username={auth.username} role={auth.role} station={auth.station} />
 
         {/* A rejected cash-up needs the cashier's attention right away — not

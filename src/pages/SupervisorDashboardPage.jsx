@@ -8,6 +8,7 @@ import { usePageTitle } from "../hooks/usePageTitle"
 import { initials, litresValue, litres } from "../utils/format"
 import { getStation } from "../config/stations"
 import { StaffNotifications } from "../components/pwa/PWABanners"
+import ThankYouNote from "../components/dashboard/ThankYouNote"
 import OpsContextStrip from "../components/ui/system/OpsContextStrip"
 import { motion, AnimatePresence, Stagger, StaggerItem, CountUp, StateSwap, EASE } from "../components/motion"
 
@@ -145,6 +146,7 @@ export default function SupervisorDashboardPage() {
 
       <Stagger gap={0.06} className="relative z-10 mx-auto max-w-[640px] px-5 lg:max-w-[880px]" style={{ paddingTop: "max(var(--sat), 26px)" }}>
         <StaggerItem><OpsContextStrip area="Station Operations" step="Supervisor" /></StaggerItem>
+        <StaggerItem><ThankYouNote /></StaggerItem>
 
         {/* Hero — who, where, and how far through the day. Station brand colours. */}
         <StaggerItem className="relative mb-4 overflow-hidden rounded-[24px] p-5 text-white shadow-lift" style={{ background: "var(--brand-gradient)" }}>
