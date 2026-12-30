@@ -160,6 +160,32 @@ function ProductBreakdown({ products, totals }) {
   )
 }
 
+/* Only when the server costs the fuel SOLD (stockBasis "sold"). Says plainly which
+   parts of the cost are estimated or left out, so a wrong figure never looks final. */
+function CostWarnings({ data }) {
+  const by = Object.entries(data.costByProduct || {})
+  const amount = (key, v) => `${key} ${key === "LPG" ? `${litresValue(v)} kg` : litres(v)}`
+  const est = by.filter(([, p]) => p.estQty > 0).map(([k, p]) => amount(k, p.estQty))
+  const none = by.filter(([, p]) => p.noCostQty > 0).map(([k, p]) => amount(k, p.noCostQty))
+  const days = data.dipDays || []
+  if (!est.length && !none.length && !days.length) return null
+  return (
+    <div className="space-y-2 rounded-[14px] border border-amber/25 bg-amber-light px-4 py-3.5 text-[12.5px] leading-relaxed text-amber" data-testid="cost-warnings">
+      {none.length > 0 && <div><strong>No cost price for {none.join(", ")} sold.</strong> The cost is missing, so profit looks higher than it is. Enter the price in Discharge.</div>}
+      {est.length > 0 && <div><strong>Estimated cost for {est.join(", ")} sold.</strong> No price or no delivery is recorded for it, so the last known price was used.</div>}
+      {days.length > 0 && (
+        <div>
+          <strong>Tank dips and pumps don't match on {days.length} day{days.length !== 1 ? "s" : ""}.</strong> The pump litres were used. Check these entries:
+          <ul className="mt-1 list-disc pl-5">
+            {days.slice(0, 5).map((d, i) => <li key={i}>{d.date}, {d.product}: pumps {d.product === "LPG" ? `${litresValue(d.pumps)} kg` : litres(d.pumps)}, tank dip {d.product === "LPG" ? `${litresValue(d.dip)} kg` : litres(d.dip)}</li>)}
+          </ul>
+          {days.length > 5 && <div>and {days.length - 5} more.</div>}
+        </div>
+      )}
+    </div>
+  )
+}
+
 export default function PnLPage() {
   const auth = useAuth({ requireAuth: true })
   const navigate = useNavigate()
@@ -247,11 +273,13 @@ export default function PnLPage() {
               <div className="flex items-start gap-2.5 rounded-[14px] border border-amber/25 bg-amber-light px-4 py-3.5">
                 <i className="bi bi-exclamation-triangle-fill mt-0.5 text-[13px] text-amber" />
                 <div className="text-[12px] leading-relaxed text-amber">
-                  <strong>{data.dischargeLines.filter(l => !l.priced).length} deliver{data.dischargeLines.filter(l => !l.priced).length !== 1 ? "ies" : "y"} in this period not yet priced by GM.</strong> Their real cost isn't reflected in Stock Cost or Net Profit below until they are.
+                  <strong>{data.dischargeLines.filter(l => !l.priced).length} deliver{data.dischargeLines.filter(l => !l.priced).length !== 1 ? "ies" : "y"} in this period not yet priced by GM.</strong> {data.stockBasis === "sold" ? "Until they are, any of that fuel already sold is costed at the last known price." : "Their real cost isn't reflected in Stock Cost or Net Profit below until they are."}
                   {data.unpricedShortageLitres > 0 && <> This includes <strong>{litres(data.unpricedShortageLitres)}</strong> of shortage, which can't be valued as oil loss until the delivery is priced.</>}
                 </div>
               </div>
             )}
+
+            {data.stockBasis === "sold" && <CostWarnings data={data} />}
 
             {/* PMS / AGO / LPG separately, with margin, then the total. Only when the server sends the split
                 (an older backend doesn't — the page then behaves exactly as before). */}
@@ -272,9 +300,18 @@ export default function PnLPage() {
             </SummaryRow>
 
             {/* Stock Cost */}
-            <SummaryRow label="Stock Cost" value={`− ${naira(data.stockCost)}`} tone="red"
-              hint="From priced discharge records"
+            <SummaryRow label={data.stockBasis === "sold" ? "Cost of fuel sold" : "Stock Cost"} value={`− ${naira(data.stockCost)}`} tone="red"
+              hint={data.stockBasis === "sold"
+                ? `Fuel bought ${naira(data.stockBought)} · still in the tanks about ${naira(data.stockLeftValue)}`
+                : "From priced discharge records"}
               expandable open={expanded === "stockCost"} onToggle={() => setExpanded(v => v === "stockCost" ? null : "stockCost")}>
+              {data.stockBasis === "sold" && Object.entries(data.costByProduct || {}).filter(([, p]) => p.qty > 0).map(([key, p]) => (
+                <div key={key} className="flex items-center justify-between gap-2 border-b border-border px-4 py-2.5 text-[12px]">
+                  <span className="font-semibold text-ink-2">{key} <span className="font-normal text-ink-4">{key === "LPG" ? `${litresValue(p.qty)} kg` : litres(p.qty)} left the tanks</span></span>
+                  <span className="mono flex-shrink-0 font-bold text-red">{naira(p.cost)}</span>
+                </div>
+              ))}
+              {data.stockBasis === "sold" && data.dischargeLines?.length > 0 && <div className="px-4 pb-1 pt-3 text-[11.5px] font-bold text-ink-3">Fuel bought in this period</div>}
               {data.dischargeLines?.length > 0 ? data.dischargeLines.map((l, i) => (
                 <div key={i} className="flex items-center justify-between gap-2 border-b border-border px-4 py-2.5 text-[12px] last:border-b-0">
                   <div className="min-w-0">
@@ -330,7 +367,7 @@ export default function PnLPage() {
                 nets the loss down. */}
             {data.oilLoss !== undefined && (data.oilLoss !== 0 || data.oilLossLitres !== 0) && (
               <SummaryRow label="Oil Loss (delivery shortage)" value={`${data.oilLoss >= 0 ? "− " : "+ "}${naira(Math.abs(data.oilLoss))}`} tone={data.oilLoss >= 0 ? "red" : "green"}
-                hint={`PMS ${litres(data.oilLossByProduct?.PMS?.litres || 0)} · AGO ${litres(data.oilLossByProduct?.AGO?.litres || 0)}${data.oilLossByProduct?.OTHER?.litres ? ` · other ${litres(data.oilLossByProduct.OTHER.litres)}` : ""} short on delivery${data.oilLossByProduct?.PMS?.amount ? ` · PMS loss ${naira(data.oilLossByProduct.PMS.amount)}` : ""}`}
+                hint={`PMS ${litres(data.oilLossByProduct?.PMS?.litres || 0)} · AGO ${litres(data.oilLossByProduct?.AGO?.litres || 0)}${data.oilLossByProduct?.LPG?.litres ? ` · LPG ${litresValue(data.oilLossByProduct.LPG.litres)} kg` : ""}${data.oilLossByProduct?.OTHER?.litres ? ` · other ${litres(data.oilLossByProduct.OTHER.litres)}` : ""} short on delivery${data.oilLossByProduct?.PMS?.amount ? ` · PMS loss ${naira(data.oilLossByProduct.PMS.amount)}` : ""}`}
                 expandable open={expanded === "oilLoss"} onToggle={() => setExpanded(v => v === "oilLoss" ? null : "oilLoss")}>
                 {data.dischargeLines?.filter(l => l.shortageLitres).length > 0 ? data.dischargeLines.filter(l => l.shortageLitres).map((l, i) => (
                   <div key={i} className="flex items-center justify-between gap-2 border-b border-border px-4 py-2.5 text-[12px] last:border-b-0">
@@ -362,7 +399,7 @@ export default function PnLPage() {
                   how it's built is more reassuring than just asserting
                   it's correct. */}
               <div className="border-t border-black/5 px-4 py-3 text-[11px] leading-relaxed text-ink-3">
-                {naira(data.revenue)} revenue − {naira(data.stockCost)} stock − {naira(data.expenses)} expenses
+                {naira(data.revenue)} revenue − {naira(data.stockCost)} {data.stockBasis === "sold" ? "cost of fuel sold" : "stock"} − {naira(data.expenses)} expenses
                 {data.staffSalary > 0 ? ` − ${naira(data.staffSalary)} salary` : ""}{data.oilLoss ? ` ${data.oilLoss >= 0 ? "−" : "+"} ${naira(Math.abs(data.oilLoss))} oil loss` : ""} = <strong>{naira(data.netProfit)}</strong>
               </div>
             </div>
