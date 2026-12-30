@@ -150,7 +150,7 @@
     display: none !important;
   }
 
-  html, body, #root, #root > div, .min-h-screen {
+  html, body, #root, #root > div, .min-h-screen, .min-h-screen.bg-pagebg {
     background: #fff !important;
   }
 

@@ -10,6 +10,9 @@ import { getToken } from "../utils/session"
 import { readJsonReply } from "../utils/readReply"
 import { toLocalISO } from "../utils/dateRange"
 import { monthLabel } from "../utils/payMonth"
+import { PrintHeader } from "../components/ui/PrintElements"
+import { printReport } from "../utils/printDoc"
+import PnLStatement, { PnLPrintDocument } from "../components/pnl/PnLStatement"
 import { PageHeader, SectionHeader, StatCard, StatusBadge, DataToolbar, EmptyState } from "../components/ui/system/Ui"
 
 const SCRIPT_URL = import.meta.env.VITE_SCRIPT_URL
@@ -198,6 +201,26 @@ export default function PnLPage() {
   const [expanded, setExpanded] = useState(null) // "revenue" | "stockCost" | "expenses" | null
 
   const range = useMemo(() => rangeFor(mode, offset), [mode, offset])
+  const [prev, setPrev] = useState(null) // { label, netProfit } of the period before, for the comparison
+  const [printError, setPrintError] = useState("")
+
+  /* The period before, fetched after this one is on screen so it never slows it. */
+  useEffect(() => {
+    setPrev(null)
+    if (!data || data.stockBasis !== "sold" || data.dateFrom !== range.from) return
+    let live = true
+    const before = rangeFor(mode, offset - 1)
+    getAPI("getPnL", { dateFrom: before.from, dateTo: before.to, username: auth.username, token: getToken() })
+      .then(res => { if (live && res.ok && res.revenue > 0) setPrev({ label: before.label, netProfit: res.netProfit }) })
+      .catch(() => {})
+    return () => { live = false }
+  }, [data, mode, offset, range.from, auth.username])
+
+  const print = async () => {
+    setPrintError("")
+    const res = await printReport([".print-header", ".print-document"], `Profit-and-Loss-${getStation(activeStation()).short}-${range.from}.pdf`)
+    if (!res.ok) setPrintError(res.error)
+  }
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -228,12 +251,24 @@ export default function PnLPage() {
     <div className="min-h-screen bg-pagebg pb-16">
       <SafeAreaDebug />
 
-      <main className="mso-mobile-page-space mx-auto w-full max-w-[1180px] px-4 py-6 md:px-7 lg:py-8">
+      <main className="mso-mobile-page-space print-release mx-auto w-full max-w-[1180px] px-4 py-6 md:px-7 lg:py-8">
+        {data?.stockBasis === "sold" && (
+          <>
+            <PrintHeader title="Profit and Loss" subtitle={`${getStation(activeStation()).name}, ${range.label}${range.subLabel ? ` (${range.subLabel})` : ""}`} />
+            <PnLPrintDocument data={data} />
+          </>
+        )}
+        <div className="print-screen">
         <PageHeader eyebrow="Finance / Performance" title="Profit & Loss" description={`Management view for ${getStation(activeStation()).legalName}.`} back onBack={() => navigate(dashboardPathFor({ role: auth.role, station: auth.station }))} meta={data ? <StatusBadge tone={data.netProfit >= 0 ? "success" : "danger"}>{data.margin}% margin</StatusBadge> : null} />
         <div className="mb-5 grid gap-3 lg:grid-cols-[1fr_auto]">
           <div className="mso-surface mso-surface-pad">
             <div className="mso-eyebrow mb-2">Reporting period</div>
             <div className="flex flex-wrap items-center gap-2">
+              {data?.stockBasis === "sold" && !loading && (
+                <button type="button" onClick={print} className="order-last flex min-h-[44px] items-center gap-1.5 rounded-[9px] border border-border bg-white px-3.5 text-[12.5px] font-bold text-ink-2">
+                  <i className="bi bi-printer" /> Print or save PDF
+                </button>
+              )}
               {[['week','Week'],['month','Month'],['year','Year']].map(([m,l]) => (
                 <button key={m} type="button" onClick={() => { setMode(m); setOffset(0) }} className={`rounded-[9px] border px-3.5 py-2 text-[11px] font-bold transition ${mode===m ? "border-brand bg-brand text-white" : "border-border bg-white text-ink-3 hover:border-brand/30 hover:text-brand"}`}>{l}</button>
               ))}
@@ -244,10 +279,11 @@ export default function PnLPage() {
               </div>
             </div>
           </div>
-          {data && <StatCard label="Net profit" value={naira(data.netProfit)} hint={`${data.margin}% net margin`} icon="bi-graph-up-arrow" tone={data.netProfit >= 0 ? "positive" : "negative"} />}
+          {data && <StatCard label="Net profit" value={naira(Math.round(data.netProfit))} hint={prev ? `${data.margin}% of sales. ${data.netProfit >= prev.netProfit ? "Up" : "Down"} ${naira(Math.round(Math.abs(data.netProfit - prev.netProfit)))} from ${prev.label}` : `${data.margin}% of sales`} icon="bi-graph-up-arrow" tone={data.netProfit >= 0 ? "positive" : "negative"} />}
         </div>
 
       <div className="w-full">
+        {printError && <div role="alert" className="mb-3 rounded-[12px] bg-red-light px-4 py-3 text-[12.5px] font-semibold text-red">{printError}</div>}
         {loading && <div className="flex justify-center py-12"><span className="h-6 w-6 animate-spin-fast rounded-full border-2 border-cyan/20 border-t-cyan" /></div>}
 
         {!loading && error && (
@@ -283,6 +319,9 @@ export default function PnLPage() {
 
             {/* PMS / AGO / LPG separately, with margin, then the total. Only when the server sends the split
                 (an older backend doesn't — the page then behaves exactly as before). */}
+            {data.stockBasis === "sold" && data.fuelSoldCost !== undefined && <PnLStatement data={data} />}
+
+            {data.fuelSoldCost === undefined && <>
             {data.products && data.productTotals && <ProductBreakdown products={data.products} totals={data.productTotals} />}
 
             {/* Revenue */}
@@ -403,9 +442,11 @@ export default function PnLPage() {
                 {data.staffSalary > 0 ? ` − ${naira(data.staffSalary)} salary` : ""}{data.oilLoss ? ` ${data.oilLoss >= 0 ? "−" : "+"} ${naira(Math.abs(data.oilLoss))} oil loss` : ""} = <strong>{naira(data.netProfit)}</strong>
               </div>
             </div>
+            </>}
           </div>
         )}
       </div>
+        </div>
       </main>
     </div>
   )
