@@ -40,13 +40,15 @@ export default function BankDepositPage() {
 
   const {
     needsSetup, cashAtHand, totalContributed, totalDeposited, lastDepositDate, deposits, loading, submitting,
-    submitDeposit, submitStartPoint,
+    submitDeposit, submitStartPoint, refresh,
     cashForDate, existingDepositForDate, loadingDateCash, loadCashForDate,
-    requestEditForDeposit, editDeposit,
+    requestEditForDeposit, editDeposit, deleteDeposit,
   } = useBankDeposits(station)
 
   const canReview = ["ceo", "owner", "gm"].includes(auth.role)
-  const { pending, cashAtHandNow, loading: loadingPending, deciding, decide, remove } = useBankDepositApprovals(station, canReview ? auth.username : null)
+  /* Removing a deposit that is already approved or rejected is the CEO's alone. */
+  const canDeleteAny = ["ceo", "owner"].includes(auth.role)
+  const { pending, cashAtHandNow, loading: loadingPending, deciding, decide, remove, refresh: refreshPending } = useBankDepositApprovals(station, canReview ? auth.username : null)
 
   const [settingUp, setSettingUp] = useState(false)
   const [startDate, setStartDate] = useState(todayISO())
@@ -60,6 +62,7 @@ export default function BankDepositPage() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [confirmDeleteRow, setConfirmDeleteRow] = useState(null)
   const [editingDeposit, setEditingDeposit] = useState(null) // { rowIndex, amount, notes }
+  const [deleting, setDeleting] = useState(null) // { rowIndex, reason, busy }
   const [requestingEditFor, setRequestingEditFor] = useState(null)
   const inputRef = useRef(null)
 
@@ -127,12 +130,28 @@ export default function BankDepositPage() {
     }
   }
 
-  const handleDeleteDeposit = async (rowIndex) => {
-    const res = await remove(rowIndex)
+  const handleDeleteDeposit = async (deposit) => {
+    const res = await remove(deposit)
     if (res.ok) {
+      refresh()
       toast.showToast("Removed", "That deposit entry has been deleted.", "ok")
       setConfirmDeleteRow(null)
     } else {
+      toast.showToast("Couldn't delete", res.error || "Please try again", "err")
+    }
+  }
+
+  const handleDeleteFromHistory = async (deposit) => {
+    const reason = (deleting?.reason || "").trim()
+    if (reason.length < 3) { toast.showToast("Add a reason", "Write why you are deleting this deposit.", "err"); return }
+    setDeleting(x => ({ ...x, busy: true }))
+    const res = await deleteDeposit(deposit, reason)
+    if (res.ok) {
+      setDeleting(null)
+      refreshPending()
+      toast.showToast("Deposit deleted", `${naira(deposit.amount)} for ${deposit.date} has been removed.`, "ok")
+    } else {
+      setDeleting(x => (x ? { ...x, busy: false } : x))
       toast.showToast("Couldn't delete", res.error || "Please try again", "err")
     }
   }
@@ -182,7 +201,7 @@ export default function BankDepositPage() {
           <div className="mb-3 flex gap-2 rounded-[12px] bg-white p-1.5 shadow-card">
             {STATION_KEYS.map(key => (
               <button
-                key={key} type="button" onClick={() => setStation(key)}
+                key={key} type="button" onClick={() => { setStation(key); setDeleting(null) }}
                 className="flex-1 rounded-[9px] py-2.5 text-[13px] font-bold transition-colors"
                 style={station === key
                   ? { background: getStation(key).theme.primary, color: "#fff" }
@@ -247,7 +266,7 @@ export default function BankDepositPage() {
                             <button type="button" onClick={() => setConfirmDeleteRow(null)} className="flex-1 rounded-[7px] border border-border bg-white py-1.5 text-[11px] font-semibold text-ink-3">
                               Cancel
                             </button>
-                            <button type="button" disabled={deciding} onClick={() => handleDeleteDeposit(p.rowIndex)} className="flex-1 rounded-[7px] bg-red py-1.5 text-[11px] font-bold text-white disabled:opacity-50">
+                            <button type="button" disabled={deciding} onClick={() => handleDeleteDeposit(p)} className="flex-1 rounded-[7px] bg-red py-1.5 text-[11px] font-bold text-white disabled:opacity-50">
                               {deciding ? "Deleting…" : "Delete"}
                             </button>
                           </div>
@@ -504,6 +523,39 @@ export default function BankDepositPage() {
                         <button type="button" onClick={handleSaveDepositEdit} className="w-full rounded-[8px] bg-green py-2 text-[11.5px] font-bold text-white">
                           Save Correction
                         </button>
+                      </div>
+                    )}
+
+                    {canDeleteAny && d.status !== "PENDING" && deleting?.rowIndex !== d.rowIndex && (
+                      <button
+                        type="button"
+                        onClick={() => setDeleting({ rowIndex: d.rowIndex, reason: "", busy: false })}
+                        className="mt-1.5 flex w-full items-center justify-center gap-1.5 rounded-[8px] border border-red/25 bg-white py-2 text-[11px] font-semibold text-red"
+                      >
+                        <i className="bi bi-trash3" /> Delete deposit
+                      </button>
+                    )}
+                    {canDeleteAny && deleting?.rowIndex === d.rowIndex && (
+                      <div className="mt-2 rounded-[10px] border border-red/30 bg-red-light p-3">
+                        <div className="mb-1 text-[12px] font-bold text-red">Delete {naira(d.amount)} for {d.date}?</div>
+                        <div className="mb-2 text-[11.5px] text-ink-2">
+                          {d.status === "APPROVED"
+                            ? `If this day counts in Cash At Hand, the balance will go up by ${naira(d.amount)}. This can't be undone.`
+                            : "It was rejected, so Cash At Hand won't change. This can't be undone."}
+                        </div>
+                        <input
+                          type="text" value={deleting.reason} aria-label="Reason for deleting" placeholder="Reason, e.g. entered twice"
+                          onChange={e => setDeleting(x => ({ ...x, reason: e.target.value }))}
+                          className="mb-2 w-full rounded-[8px] border border-border bg-white px-2.5 py-2 text-[13px] text-ink outline-none"
+                        />
+                        <div className="flex gap-2">
+                          <button type="button" disabled={deleting.busy} onClick={() => setDeleting(null)} className="flex-1 rounded-[8px] border border-border bg-white py-2 text-[12px] font-semibold text-ink-3 disabled:opacity-50">
+                            Keep it
+                          </button>
+                          <button type="button" disabled={deleting.busy || deleting.reason.trim().length < 3} onClick={() => handleDeleteFromHistory(d)} className="flex-1 rounded-[8px] bg-red py-2 text-[12px] font-bold text-white disabled:opacity-50">
+                            {deleting.busy ? "Deleting…" : "Delete deposit"}
+                          </button>
+                        </div>
                       </div>
                     )}
                   </div>

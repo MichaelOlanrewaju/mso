@@ -222,11 +222,23 @@ export function useBankDeposits(station) {
     return d
   }, [station, load])
 
+  /* CEO/Owner removing a deposit that was already approved or rejected. Sends what the person was looking
+     at, so the server refuses if the list has moved on. Never retried automatically. */
+  const deleteDeposit = useCallback(async (deposit, reason) => {
+    const d = await postOnce({
+      action: "deleteBankDeposit", station, rowIndex: deposit.rowIndex,
+      date: deposit.date, amount: deposit.amount, timestamp: deposit.timestamp, reason,
+    })
+    if (d.ok) load()
+    else if (d.notJson) return { ...d, error: d.error + MAYBE_APPLIED }
+    return d
+  }, [station, load])
+
   return {
     needsSetup, cashAtHand, totalContributed, totalDeposited, lastDepositDate, deposits, loading, submitting,
     submitDeposit, submitStartPoint, refresh: load,
     cashForDate, existingDepositForDate, loadingDateCash, loadCashForDate,
-    requestEditForDeposit, editDeposit,
+    requestEditForDeposit, editDeposit, deleteDeposit,
   }
 }
 
@@ -268,9 +280,9 @@ export function useBankDepositApprovals(station, username) {
     return d
   }, [station, username, load])
 
-  const remove = useCallback(async (rowIndex) => {
+  const remove = useCallback(async (deposit) => {
     setDeciding(true)
-    const d = await postOnce({ action: "deleteBankDeposit", station, username, rowIndex })
+    const d = await postOnce({ action: "deleteBankDeposit", station, username, rowIndex: deposit.rowIndex, date: deposit.date, amount: deposit.amount })
     setDeciding(false)
     if (d.ok) load()
     else if (d.notJson) return { ...d, error: d.error + MAYBE_APPLIED }
