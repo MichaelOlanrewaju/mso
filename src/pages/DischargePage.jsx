@@ -11,6 +11,7 @@ import { naira, litres, litresValue } from "../utils/format"
 import { getToken } from "../utils/session"
 import { readJsonReply } from "../utils/readReply"
 import { useSettings } from "../hooks/useSettings"
+import ChangePriceModal from "../components/discharge/ChangePriceModal"
 
 const SCRIPT_URL = import.meta.env.VITE_SCRIPT_URL
 /* The station now comes from the signed-in user's session, not from a
@@ -242,6 +243,7 @@ export default function DischargePage() {
   const [editForm, setEditForm] = useState({})
   const [savingEdit, setSavingEdit] = useState(false)
   const [confirmDeleteDischarge, setConfirmDeleteDischarge] = useState(null)
+  const [changePriceRows, setChangePriceRows] = useState(null) // the priced rows of one supplier's delivery
   const [requestingDischargeEdit, setRequestingDischargeEdit] = useState(null)
 
   const isSupervisor = auth.role === "supervisor" || auth.role === "cashier" || auth.role === "admin"
@@ -619,6 +621,42 @@ export default function DischargePage() {
     } else {
       setFeedback({ ok: false, text: res.error || "Could not delete record." })
     }
+  }
+
+  /* Correct a price that was already entered. The server checks each row still
+     holds the price and litres shown here, and logs old price, new price, reason. */
+  const handleChangePrice = async (rows, price, reason) => {
+    let res
+    try {
+      res = await fetch(SCRIPT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain" },
+        body: JSON.stringify({
+          action: "changeDischargePrice", station: activeStation(), token: getToken(), username: auth.username,
+          pricePerLitre: price, reason,
+          rows: rows.map(r => ({ rowIndex: r.rowIndex, price: Number(r[COL.PRICE]), litres: Number(r[COL.ACTUAL]) })),
+        }),
+      }).then(readJsonReply)
+    } catch {
+      res = { ok: false, error: "Could not reach the server. Check your connection and try again." }
+    }
+    if (!res.ok) {
+      return /unknown action/i.test(String(res.error || ""))
+        ? "Changing a price needs the latest Code.gs. Ask the CEO to deploy it."
+        : res.error || "Could not change the price."
+    }
+    const byRow = {}
+    ;(res.items || []).forEach(it => {
+      byRow[it.rowIndex] = {
+        [COL.PRICE]: price, [COL.TOTAL]: it.totalCost,
+        "ShortageAmount": it.shortageAmount, "Approved By": auth.username, [COL.STATUS]: "PRICED",
+      }
+    })
+    patch(byRow)
+    setChangePriceRows(null)
+    setFeedback({ ok: true, text: `Price changed to ${naira(price)} for ${rows.length} tank${rows.length !== 1 ? "s" : ""}. New total ${naira(res.totalCost)}.` })
+    refresh(true)
+    return ""
   }
 
   const handleSubmitDischarge = () => {
@@ -1093,6 +1131,13 @@ export default function DischargePage() {
                                 )}
                               </div>
                             </div>
+                            {isGMOrOwner && supplierItems.some(r => Number(r[COL.PRICE]) > 0) && (
+                              <button type="button" onClick={() => setChangePriceRows(supplierItems.filter(r => Number(r[COL.PRICE]) > 0))}
+                                aria-label={`Change price for ${supplier}, ${formatDateLabel(group.date)}`}
+                                className="mb-2 flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-[10px] border border-border bg-surface text-[12.5px] font-bold text-ink-2">
+                                <i className="bi bi-pencil-square text-[12px]" /> Change price
+                              </button>
+                            )}
                             <div className="space-y-2">
                               {supplierItems.map((r, i) => (
                                 <div key={i}>
@@ -1323,6 +1368,10 @@ export default function DischargePage() {
         {/* ── ADD PRICE TAB (GM only) ── */}
         {tab === "pricing" && isGM && (
           <>
+            <button type="button" onClick={() => { setShowPriced(true); setTab("records") }}
+              className="mb-3 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[12px] border border-border bg-white text-[13px] font-bold text-ink-2">
+              <i className="bi bi-pencil-square" /> Change a price already entered
+            </button>
             {pending.length === 0 && (
               <div className="flex flex-col items-center gap-3 rounded-[16px] bg-white py-14 text-center shadow-sm">
                 <i className="bi bi-check2-all text-4xl text-green" />
@@ -1580,6 +1629,16 @@ export default function DischargePage() {
             </div>
           </div>
         </div>
+      )}
+
+      {changePriceRows && (
+        <ChangePriceModal
+          title={`${changePriceRows[0][COL.SUPPLIER] || "No supplier recorded"}, ${formatDateLabel(changePriceRows[0][COL.DATE])}`}
+          rows={changePriceRows}
+          unit={productForTankId(changePriceRows[0][COL.PRODUCT]) === "LPG" ? "KG" : "L"}
+          onSave={handleChangePrice}
+          onClose={() => setChangePriceRows(null)}
+        />
       )}
 
       {confirmDeleteDischarge && (
