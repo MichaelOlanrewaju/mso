@@ -89,6 +89,72 @@ const Total = ({ label, note, value, good, big }) => (
   </div>
 )
 
+const Note = ({ children }) => <div className="py-2 text-[12.5px] leading-relaxed text-ink-3">{children}</div>
+const unitOf = l => (l.kind === "LPG" ? " kg" : "L")
+const amt = (v, u) => `${litresValue(v)}${u}`
+
+/* A long list opens with its first ten rows, so the page stays quick on a phone. */
+function More({ items, row, word }) {
+  const [all, setAll] = useState(false)
+  return (
+    <>
+      {(all ? items : items.slice(0, 10)).map(row)}
+      {items.length > 10 && <button type="button" onClick={() => setAll(v => !v)} className="min-h-[44px] w-full text-[12.5px] font-bold text-ink-2 underline">{all ? "Show fewer" : `Show all ${items.length} ${word}`}</button>}
+    </>
+  )
+}
+
+/* Every delivery that came short (or over): what was ordered, what came, what it cost. */
+function ShortReport({ data }) {
+  const list = (data.dischargeLines || []).filter(l => l.shortageLitres)
+  if (!list.length) return <Note>Every delivery in this period came complete.</Note>
+  const bySupplier = Object.values(list.reduce((a, l) => {
+    const k = l.supplier || "No supplier", x = a[k] || (a[k] = { name: k, fuel: 0, gas: 0, value: 0, n: 0, unpriced: 0 })
+    x.n++; x[l.kind === "LPG" ? "gas" : "fuel"] += l.shortageLitres; x.value += l.shortageAmount || 0; if (!l.priced) x.unpriced++
+    return a
+  }, {})).sort((a, b) => b.fuel - a.fuel)
+  return (
+    <>
+      <Note>Ordered litres less litres received, times the cost price.</Note>
+      <div className="pt-1 text-[12.5px] font-extrabold text-ink">By supplier</div>
+      {bySupplier.map(x => <Sub key={x.name} left={x.name} note={`${[x.fuel && `${amt(Math.abs(x.fuel), "L")} ${x.fuel > 0 ? "short" : "extra"}`, x.gas && `${amt(Math.abs(x.gas), " kg")} ${x.gas > 0 ? "short" : "extra"}`].filter(Boolean).join(", ") || "Evens out"} on ${x.n} tank${x.n === 1 ? "" : "s"}${x.unpriced ? `, ${x.unpriced} with no price` : ""}`} right={x.unpriced === x.n ? "No price" : minus(x.value)} tone={x.value > 0 ? "text-red" : x.value < 0 ? "text-green" : "text-ink-3"} />)}
+      <div className="pt-3 text-[12.5px] font-extrabold text-ink">Every delivery</div>
+      <More items={list} word="deliveries" row={(l, i) => (
+        <div key={i} className="border-b border-border py-2.5 last:border-b-0">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0 text-[12.5px]"><span className="font-bold text-ink">{niceDate(l.date)}, {l.product}</span><span className="block text-[11.5px] text-ink-3">{[l.supplier, l.driver && `Driver ${l.driver}`, l.truck, l.waybill && `Waybill ${l.waybill}`].filter(Boolean).join(", ") || "No supplier"}</span></div>
+            <span className={`mono flex-shrink-0 text-[12.5px] font-bold ${l.priced ? (l.shortageAmount > 0 ? "text-red" : "text-green") : "text-ink-3"}`}>{l.priced ? minus(l.shortageAmount) : "No price"}</span>
+          </div>
+          <div className="mt-1.5 grid grid-cols-4 gap-2 text-[11.5px] text-ink-3">
+            {[["Ordered", l.ordered ? amt(l.ordered, unitOf(l)) : "Not typed"], ["Received", amt(l.litres, unitOf(l))], [l.shortageLitres > 0 ? "Short" : "Extra", amt(Math.abs(l.shortageLitres), unitOf(l))], ["Price", l.price > 0 ? money(l.price) : "None"]].map(([k, v], j) => (
+              <div key={k}>{k}<div className={`mono text-[12px] font-bold ${j === 2 ? (l.shortageLitres > 0 ? "text-red" : "text-green") : "text-ink"}`}>{v}</div></div>
+            ))}
+          </div>
+        </div>
+      )} />
+    </>
+  )
+}
+
+/* Every day the tanks and the pumps disagreed. */
+function TankReport({ data }) {
+  const list = [...(data.tankDays || [])].sort((a, b) => b.date.localeCompare(a.date) || a.product.localeCompare(b.product))
+  if (!list.length) return <Note>Dips and pumps match on every day.</Note>
+  return (
+    <>
+      <Note>What left the tanks by the dips, compared with what the pumps sold.</Note>
+      <More items={list} word="entries" row={(d, i) => (
+        <div key={i} className="border-b border-border py-2.5 last:border-b-0">
+          <div className="flex items-start justify-between gap-3 text-[12.5px]"><span className="font-bold text-ink">{niceDate(d.date)}, {d.product}</span><span className={`mono flex-shrink-0 font-bold ${d.value > 0 ? "text-red" : d.value < 0 ? "text-green" : "text-ink-3"}`}>{minus(d.value)}</span></div>
+          <div className="mt-1.5 grid grid-cols-3 gap-2 text-[11.5px] text-ink-3">
+            {[["Left tanks", qty(d.product, d.left)], ["Pumps sold", qty(d.product, d.sold)], [d.qty > 0 ? "Lost" : "Extra", qty(d.product, Math.abs(d.qty))]].map(([k, v], j) => <div key={k}>{k}<div className={`mono text-[12px] font-bold ${j === 2 ? (d.qty > 0 ? "text-red" : "text-green") : "text-ink"}`}>{v}</div></div>)}
+          </div>
+        </div>
+      )} />
+    </>
+  )
+}
+
 const Card = ({ title, note, children }) => (
   <section className="overflow-hidden rounded-[16px] bg-white shadow-sm">
     <div className="border-b border-surface px-4 py-3">
@@ -125,16 +191,27 @@ export default function PnLStatement({ data }) {
           {rows.map(p => <Sub key={p.key} left={NAMES[p.key]} note={p.buy ? `Bought at ${money(p.buy)} on average` : "No cost price"} right={money(p.cost)} />)}
           <Sub left="Fuel bought in this period" right={money(data.stockBought)} />
           <Sub left="Still in the tanks, about" right={money(data.stockLeftValue)} />
+          {data.dischargeLines?.length > 0 && <div className="pt-3 text-[12.5px] font-extrabold text-ink">Every delivery bought</div>}
+          <More items={data.dischargeLines || []} word="deliveries" row={(l, i) => <Sub key={i} left={`${niceDate(l.date)}, ${l.product}`} note={`${l.supplier || "No supplier"}: ${amt(l.litres, unitOf(l))}${l.price > 0 ? ` at ${money(l.price)}` : ""}`} right={l.priced ? money(l.total) : "No price"} />} />
         </Line>
-        {lub && <Line item={lub} />}
+        {lub && <Line item={lub} open={open === "lub"} onToggle={toggle("lub")}>
+          <More items={data.lubricant.lines || []} word="products" row={(l, i) => <Sub key={i} left={l.product} note={`${l.units} sold, ${money(l.sales)}`} right={l.cost > 0 ? signed(l.sales - l.cost * l.units) : "No cost price"} />} />
+        </Line>}
         <Total label="Gross profit" note={pct} value={signed(data.grossProfit)} good={data.grossProfit >= 0} />
-        <Line item={at(below, "tank")} />
-        <Line item={at(below, "short")} />
+        <Line item={at(below, "tank")} open={open === "tank"} onToggle={toggle("tank")}><TankReport data={data} /></Line>
+        <Line item={at(below, "short")} open={open === "short"} onToggle={toggle("short")}><ShortReport data={data} /></Line>
         <Line item={at(below, "exp")} open={open === "exp"} onToggle={toggle("exp")}>
-          {data.expenseLines?.some(l => !l.salary) ? data.expenseLines.filter(l => !l.salary).map((l, i) => <Sub key={i} left={l.description || "No description"} note={niceDate(l.date)} right={money(l.amount)} />) : <div className="py-2 text-[12.5px] text-ink-3">No expenses recorded.</div>}
+          {data.expenseLines?.some(l => !l.salary) ? <More items={data.expenseLines.filter(l => !l.salary)} word="expenses" row={(l, i) => <Sub key={i} left={l.description || "No description"} note={niceDate(l.date)} right={money(l.amount)} />} /> : <div className="py-2 text-[12.5px] text-ink-3">No expenses recorded.</div>}
         </Line>
-        <Line item={at(below, "pos")} />
-        <Line item={at(below, "pay")} />
+        <Line item={at(below, "pos")} open={open === "pos"} onToggle={toggle("pos")}>
+          {data.posLines?.length ? <More items={[...data.posLines].reverse()} word="days" row={(l, i) => <Sub key={i} left={niceDate(l.date)} note={`On POS sales of ${money(l.sales)}`} right={money(l.amount)} />} /> : <Note>No charges recorded.</Note>}
+        </Line>
+        <Line item={at(below, "pay")} open={open === "pay"} onToggle={toggle("pay")}>
+          {(data.salaryLines || []).map(l => <Sub key={l.month} left={monthLabel(l.month)} note={`${l.staff} staff${l.days < l.ofDays ? `, ${l.days} of ${l.ofDays} days` : ""}`} right={money(l.amount)} />)}
+          {data.expenseLines?.some(l => l.salary) && <div className="pt-3 text-[12.5px] font-extrabold text-ink">Salaries typed in Expenses{data.salaryFromExpenses ? "" : ", not counted again"}</div>}
+          {(data.expenseLines || []).filter(l => l.salary).map((l, i) => <Sub key={i} left={l.description} note={niceDate(l.date)} right={money(l.amount)} tone={data.salaryFromExpenses ? "" : "text-ink-3"} />)}
+          {!data.salaryLines?.length && !data.expenseLines?.some(l => l.salary) && <Note>Nothing recorded for this period.</Note>}
+        </Line>
         <Total big label="Net profit" note={`${data.margin}% of sales`} value={signed(data.netProfit)} good={data.netProfit >= 0} />
       </Card>
 
@@ -148,10 +225,8 @@ export default function PnLStatement({ data }) {
           {data.unpricedShortageLitres > 0 && <div className="mt-2 rounded-[10px] bg-amber-light px-3 py-2.5 text-[12.5px] leading-relaxed text-amber">{litres(data.unpricedShortageLitres)} of this is on deliveries with no price, so its value is not counted yet.</div>}
           {shortLines.length > 0 && (
             <>
-              <button type="button" aria-expanded={open === "shortlist"} onClick={toggle("shortlist")} className="min-h-[44px] text-[12.5px] font-bold text-ink-2 underline">{open === "shortlist" ? "Hide deliveries" : `See the ${shortLines.length} deliver${shortLines.length === 1 ? "y" : "ies"}`}</button>
-              {open === "shortlist" && shortLines.map((l, i) => (
-                <Sub key={i} left={`${niceDate(l.date)}, ${l.product}`} note={`${l.supplier || "No supplier"}: ${litresValue(Math.abs(l.shortageLitres))} ${l.shortageLitres > 0 ? "short" : "extra"}`} right={l.priced ? minus(l.shortageAmount) : "No price"} tone={l.shortageLitres > 0 ? "text-red" : "text-green"} />
-              ))}
+              <button type="button" aria-expanded={open === "shortlist"} onClick={toggle("shortlist")} className="min-h-[44px] text-[12.5px] font-bold text-ink-2 underline">{open === "shortlist" ? "Hide the report" : "See the full report"}</button>
+              {open === "shortlist" && <ShortReport data={data} />}
             </>
           )}
         </div>
@@ -201,7 +276,20 @@ export default function PnLStatement({ data }) {
   )
 }
 
-/* One A4 page for the file: the same lines, no buttons, places to sign. */
+function PrintTable({ title, head, rows, left }) {
+  const cell = i => ({ padding: "3px 6px", fontSize: 10.5, textAlign: i < left ? "left" : "right", whiteSpace: i === 2 && left === 3 ? "normal" : "nowrap", borderBottom: "1px solid #D5DBE5" })
+  return (
+    <div style={{ marginTop: 18 }}>
+      <div className="font-extrabold" style={{ fontSize: 12.5, marginBottom: 4 }}>{title}</div>
+      <table style={{ width: "100%", borderCollapse: "collapse" }}>
+        <thead><tr>{head.map((x, i) => <th key={x} style={{ ...cell(i), borderBottom: "2px solid #000" }}>{x}</th>)}</tr></thead>
+        <tbody>{rows.map((r, i) => <tr key={i} style={{ breakInside: "avoid" }}>{r.map((v, j) => <td key={j} style={cell(j)}>{v}</td>)}</tr>)}</tbody>
+      </table>
+    </div>
+  )
+}
+
+/* For the file: the statement first, then every short delivery and tank difference. */
 export function PnLPrintDocument({ data }) {
   if (data.fuelSoldCost === undefined) return null
   const rows = perProduct(data), { top, below } = lines(data)
@@ -212,6 +300,8 @@ export function PnLPrintDocument({ data }) {
     </tr>
   )
   const th = { padding: "5px 8px", textAlign: "right", fontSize: 11, borderBottom: "2px solid #000" }, td = { padding: "5px 8px", textAlign: "right", fontSize: 11.5, whiteSpace: "nowrap", borderBottom: "1px solid #D5DBE5" }
+  const shorts = (data.dischargeLines || []).filter(l => l.shortageLitres).sort((a, b) => a.date.localeCompare(b.date))
+  const tanks = [...(data.tankDays || [])].sort((a, b) => a.date.localeCompare(b.date))
   const missing = Object.values(data.costByProduct || {}).some(p => p.estQty > 0 || p.noCostQty > 0)
   return (
     <div className="print-document hidden print:block">
@@ -231,7 +321,11 @@ export function PnLPrintDocument({ data }) {
       </table>
       <div style={{ fontSize: 11.5, marginBottom: 6 }}>Fuel bought {money(data.stockBought)}. Still in the tanks, about {money(data.stockLeftValue)}.</div>
       {missing && <div style={{ fontSize: 11.5, marginBottom: 6 }}>Not final: some fuel sold has no cost price, so part of the cost is estimated or missing.</div>}
-      <div style={{ display: "flex", gap: 40, marginTop: 44 }}>
+      {shorts.length > 0 && <PrintTable title="Short on delivery, every delivery" head={["Date", "Tank", "Supplier and driver", "Ordered", "Received", "Short", "Price", "Value"]} left={3}
+        rows={shorts.map(l => [niceDate(l.date), l.product, [l.supplier, l.driver].filter(Boolean).join(", "), l.ordered ? amt(l.ordered, unitOf(l)) : "Not typed", amt(l.litres, unitOf(l)), `${l.shortageLitres < 0 ? "Extra " : ""}${amt(Math.abs(l.shortageLitres), unitOf(l))}`, l.price > 0 ? money(l.price) : "None", l.priced ? minus(l.shortageAmount) : "No price"])} />}
+      {tanks.length > 0 && <PrintTable title="Tank difference, by day" head={["Date", "Product", "Left tanks", "Pumps sold", "Difference", "Value"]} left={2}
+        rows={tanks.map(d => [niceDate(d.date), d.product, qty(d.product, d.left), qty(d.product, d.sold), `${qty(d.product, Math.abs(d.qty))} ${d.qty > 0 ? "lost" : "extra"}`, minus(d.value)])} />}
+      <div className="print-avoid-break" style={{ display: "flex", gap: 40, marginTop: 44 }}>
         {["Prepared by", "Approved by"].map(l => <div key={l} style={{ flex: 1, borderTop: "1px solid #000", paddingTop: 5, fontSize: 11.5 }}>{l}, name, signature and date</div>)}
       </div>
     </div>
