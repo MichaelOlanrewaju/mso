@@ -17,7 +17,31 @@ const longDay = d => new Date(`${d}T12:00:00`).toLocaleDateString("en-GB", { wee
 const span = (a, b) => (a === b ? day(a) : `${day(a)} to ${day(b)}`)
 const per = key => (key === "LPG" ? "kg" : "litre")
 
-export function LitresSold({ products }) {
+/* Sales come from the daily report. Says which days it could not be used as it is. */
+function SalesSource({ data }) {
+  if (data.salesBasis !== "daily") return null
+  const filled = data.salesFilled || [], money = data.salesMoney || []
+  return (
+    <div className="border-t border-surface bg-surface px-4 py-3 text-[12.5px] leading-relaxed text-ink-3">
+      From the daily report.
+      {filled.length > 0 && (
+        <div className="mt-2 rounded-[10px] bg-amber-light px-3 py-2.5 text-amber">
+          <strong>The daily report has no litres on these days, so the pump readings were used:</strong>
+          <ul className="mt-1 list-disc pl-5">{filled.map((f, i) => <li key={i}>{longDay(f.date)}, {f.product}: {qty(f.product, f.litres)}{f.from === "log" ? " (from the sales log)" : ""}</li>)}</ul>
+        </div>
+      )}
+      {money.length > 0 && (
+        <div className="mt-2 rounded-[10px] bg-amber-light px-3 py-2.5 text-amber">
+          <strong>The money on these daily reports doesn't match the litres and price, so litres times price was used:</strong>
+          <ul className="mt-1 list-disc pl-5">{money.map((f, i) => <li key={i}>{longDay(f.date)}, {f.product}: report {whole(f.report)}, used {whole(f.used)}</li>)}</ul>
+        </div>
+      )}
+    </div>
+  )
+}
+
+export function LitresSold({ data }) {
+  const products = data.products
   if (!products) return null
   return (
     <section className="overflow-hidden rounded-[16px] bg-white shadow-sm" data-testid="litres-sold">
@@ -31,6 +55,7 @@ export function LitresSold({ products }) {
           </span>
         </div>
       ))}
+      <SalesSource data={data} />
     </section>
   )
 }

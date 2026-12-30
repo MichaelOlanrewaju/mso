@@ -302,7 +302,7 @@ export default function PnLPage() {
         {!loading && !error && data && (
           <div className="space-y-3">
             {/* First on the page: how much was sold, then what each delivery made. */}
-            <LitresSold products={data.products} />
+            <LitresSold data={data} />
             <DeliveryProfit key={`${data.dateFrom}${data.dateTo}`} data={data} />
             {/* Unpriced deliveries — real cost sitting outside the
                 calculation entirely until GM prices them. Shown as its
