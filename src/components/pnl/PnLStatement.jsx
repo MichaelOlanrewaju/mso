@@ -1,6 +1,7 @@
 import React, { useState } from "react"
 import { naira, litres, litresValue } from "../../utils/format"
 import { monthLabel } from "../../utils/payMonth"
+import { DeliveryPrint } from "./DeliveryProfit"
 
 /* The profit and loss statement: sales down to net profit, with fuel losses kept
    apart. "Short on delivery" is fuel paid for that never arrived. "Tank difference"
@@ -321,6 +322,7 @@ export function PnLPrintDocument({ data }) {
       </table>
       <div style={{ fontSize: 11.5, marginBottom: 6 }}>Fuel bought {money(data.stockBought)}. Still in the tanks, about {money(data.stockLeftValue)}.</div>
       {missing && <div style={{ fontSize: 11.5, marginBottom: 6 }}>Not final: some fuel sold has no cost price, so part of the cost is estimated or missing.</div>}
+      <DeliveryPrint data={data} />
       {shorts.length > 0 && <PrintTable title="Short on delivery, every delivery" head={["Date", "Tank", "Supplier and driver", "Ordered", "Received", "Short", "Price", "Value"]} left={3}
         rows={shorts.map(l => [niceDate(l.date), l.product, [l.supplier, l.driver].filter(Boolean).join(", "), l.ordered ? amt(l.ordered, unitOf(l)) : "Not typed", amt(l.litres, unitOf(l)), `${l.shortageLitres < 0 ? "Extra " : ""}${amt(Math.abs(l.shortageLitres), unitOf(l))}`, l.price > 0 ? money(l.price) : "None", l.priced ? minus(l.shortageAmount) : "No price"])} />}
       {tanks.length > 0 && <PrintTable title="Tank difference, by day" head={["Date", "Product", "Left tanks", "Pumps sold", "Difference", "Value"]} left={2}

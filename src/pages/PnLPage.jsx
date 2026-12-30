@@ -12,6 +12,7 @@ import { toLocalISO } from "../utils/dateRange"
 import { monthLabel } from "../utils/payMonth"
 import { PrintHeader } from "../components/ui/PrintElements"
 import { printReport } from "../utils/printDoc"
+import DeliveryProfit, { LitresSold } from "../components/pnl/DeliveryProfit"
 import PnLStatement, { PnLPrintDocument } from "../components/pnl/PnLStatement"
 import { PageHeader, SectionHeader, StatCard, StatusBadge, DataToolbar, EmptyState } from "../components/ui/system/Ui"
 
@@ -300,6 +301,9 @@ export default function PnLPage() {
 
         {!loading && !error && data && (
           <div className="space-y-3">
+            {/* First on the page: how much was sold, then what each delivery made. */}
+            <LitresSold products={data.products} />
+            <DeliveryProfit key={`${data.dateFrom}${data.dateTo}`} data={data} />
             {/* Unpriced deliveries — real cost sitting outside the
                 calculation entirely until GM prices them. Shown as its
                 own banner rather than silently missing, since a stock
