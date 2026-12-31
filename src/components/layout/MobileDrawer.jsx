@@ -19,7 +19,6 @@ const buildLinks = () => [
   { href: `/daily-profit/${activeStation()}`, icon: "bi-cash-coin",          color: "#15803D", text: "Daily Profit" },
   { href: `/pnl/${activeStation()}`,      icon: "bi-bar-chart-line-fill",    color: "#06091A", text: "Monthly P&L" },
   { href: `/margins/${activeStation()}`,  icon: "bi-table",                  color: "#0891B2", text: "Litres and Margin" },
-  { href: `/stock-pl/${activeStation()}`, icon: "bi-layers-fill",            color: "#059669", text: "Tank and Pump Analysis" },
   { href: `/summary/${activeStation()}`,  icon: "bi-printer",                color: "#06091A", text: "Summary" },
   { href: `/records/${activeStation()}`,  icon: "bi-journal-text",           color: "#06091A", text: "Records" },
   { href: `/activity/${activeStation()}`, icon: "bi-journal-check",          color: "#06091A", text: "Activity Log" },

@@ -22,7 +22,6 @@ const buildSections = () => [
       { href: `/daily-profit/${activeStation()}`, icon: "bi-cash-coin", text: "Daily Profit" },
       { href: `/pnl/${activeStation()}`, icon: "bi-bar-chart-line-fill", text: "Monthly P&L" },
       { href: `/margins/${activeStation()}`, icon: "bi-table", text: "Litres and Margin" },
-      { href: `/stock-pl/${activeStation()}`, icon: "bi-layers-fill", text: "Tank and Pump Analysis" },
       { href: `/price/${activeStation()}`, icon: "bi-tag", text: "Pump Prices" },
       { href: `/lubricant/${activeStation()}`, icon: "bi-droplet-fill", text: "Oil" },
       { href: `/activity/${activeStation()}`, icon: "bi-journal-check", text: "Activity Log" },
@@ -93,7 +92,7 @@ function NavLinkItem({ href, icon, text }) {
    preparing payroll (CEO, 24 Dec 2026) — never approvals, staff accounts, or the Admin Dashboard/Audit tools. */
 const ADMIN_HREFS = new Set([
   "discharge", "shortage",
-  "summary", "records", "stock-pl", "price",
+  "summary", "records", "margins", "price",
   "debtors", "orders", "payroll",
   "notes", "chat", "profile", "select",
 ])

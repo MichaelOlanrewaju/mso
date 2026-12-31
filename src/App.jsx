@@ -1,6 +1,7 @@
 import React, { Suspense, lazy, useEffect } from "react"
 import UpdateBanner from "./components/layout/UpdateBanner"
-import { Routes, Route, useLocation, useNavigate } from "react-router-dom"
+import { Navigate, Routes, Route, useLocation, useNavigate } from "react-router-dom"
+import { activeStation } from "./utils/station"
 import { PageTransition, motion } from "./components/motion"
 import { OfflineBanner } from "./components/pwa/PWABanners"
 import StationGuard from "./components/layout/StationGuard"
@@ -60,8 +61,6 @@ const VariancePage           = lazy(() => import("./pages/VariancePage"))
 const PnLPage                = lazy(() => import("./pages/PnLPage"))
 const DailyProfitPage        = lazy(() => import("./pages/DailyProfitPage"))
 const LitresMarginPage       = lazy(() => import("./pages/LitresMarginPage"))
-const StockPLPage            = lazy(() => import("./pages/StockPLPage"))
-const StockBatchesPage       = lazy(() => import("./pages/StockBatchesPage"))
 const NotesPage              = lazy(() => import("./pages/NotesPage"))
 const NotFoundPage           = lazy(() => import("./pages/NotFoundPage"))
 
@@ -160,8 +159,8 @@ export default function App() {
           <Route path="/pnl/:station" element={<StationGuard><PnLPage /></StationGuard>} />
           <Route path="/daily-profit/:station" element={<StationGuard><DailyProfitPage /></StationGuard>} />
           <Route path="/margins/:station" element={<StationGuard><LitresMarginPage /></StationGuard>} />
-          <Route path="/stock-pl/:station" element={<StationGuard><StockPLPage /></StationGuard>} />
-          <Route path="/stock-pl/:station/batches" element={<StationGuard><StockBatchesPage /></StationGuard>} />
+          {/* Tank and Pump Analysis was removed (CEO, 31 Dec 2026). An old link opens Litres and Margin. */}
+          <Route path="/stock-pl/*" element={<Navigate to={`/margins/${activeStation()}`} replace />} />
           <Route path="/payroll/:station" element={<StationGuard><PayrollPage /></StationGuard>} />
           <Route path="/add-staff/:station" element={<StationGuard><AddStaffPage /></StationGuard>} />
           <Route path="/attendants/:station" element={<StationGuard><AttendantsPage /></StationGuard>} />
