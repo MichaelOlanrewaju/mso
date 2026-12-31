@@ -89,6 +89,8 @@ function productIcon(product) {
 // is treated as still needing a price, so nothing silently disappears
 // from GM's queue.
 function isPriced(r) {
+  // A blank line saved by mistake has no litres, so there is nothing to price.
+  if (!(Number(r[COL.ACTUAL]) > 0)) return true
   if (String(r[COL.STATUS] || "").trim().toUpperCase() === "PRICED") return true
   // Fallback for sheets where the Status column hasn't been migrated in yet —
   // a filled-in price is itself proof the record was priced.
@@ -199,6 +201,7 @@ export default function DischargePage() {
   })
 
   // GM price form
+  const [priceErrors, setPriceErrors] = useState({}) // { "supplier|date": why it was not saved }
   const [priceInputs, setPriceInputs] = useState({}) // { rowIndex: "1229" } — one price per delivery, not per product
   /* Asked immediately after a discharge is submitted, for a tank whose
      opening was already recorded today — the same question the Dip page
@@ -725,7 +728,7 @@ export default function DischargePage() {
      (addDischargePrice), so this loops through every row for that
      supplier+day and prices each one with the same confirmed price,
      rather than needing a new backend endpoint. */
-  const handlePriceSupplierGroup = async (rows, price) => {
+  const handlePriceSupplierGroup = async (rows, price, groupKey) => {
     if (!isGM) {
       setFeedback({ ok: false, text: "Only GM can add pricing." })
       return
@@ -797,15 +800,13 @@ export default function DischargePage() {
       patch(byRow)
     }
     if (failedCount === 0) {
-      setFeedback({ ok: true, text: `Priced ${rows.length} tank${rows.length !== 1 ? "s" : ""} at ${naira(price)}/L — total ${naira(totalCost)}.` })
+      setFeedback({ ok: true, text: `Saved for ${getStation(activeStation()).name}. Priced ${rows.length} tank${rows.length !== 1 ? "s" : ""} at ${naira(price)}/L — total ${naira(totalCost)}.` })
     } else {
       setFeedback({ ok: false, text: `${rows.length - failedCount} of ${rows.length} priced — ${failedCount} failed.${errorText ? " " + errorText : " Check and retry."}` })
     }
-    setPriceInputs(v => {
-      const next = { ...v }
-      rows.forEach(r => delete next[r.rowIndex])
-      return next
-    })
+    /* A price that did not save stays in its box, with the reason beside the button. */
+    setPriceErrors(v => ({ ...v, [groupKey]: failedCount ? errorText || "Check your connection and try again." : "" }))
+    if (!failedCount) setPriceInputs(v => ({ ...v, [groupKey]: "" }))
     refresh(true)   // quiet re-sync in the background; the screen is already up to date
   }
 
@@ -1368,6 +1369,10 @@ export default function DischargePage() {
         {/* ── ADD PRICE TAB (GM only) ── */}
         {tab === "pricing" && isGM && (
           <>
+            <div className="mb-3 rounded-[12px] bg-navy px-4 py-3 text-white" data-testid="price-station">
+              <div className="text-[12px] text-white/70">You are pricing deliveries for</div>
+              <div className="text-[16px] font-extrabold">{getStation(activeStation()).name}</div>
+            </div>
             <button type="button" onClick={() => { setShowPriced(true); setTab("records") }}
               className="mb-3 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[12px] border border-border bg-white text-[13px] font-bold text-ink-2">
               <i className="bi bi-pencil-square" /> Change a price already entered
@@ -1513,7 +1518,8 @@ export default function DischargePage() {
                                 )}
                               </div>
                             )}
-                            <button type="button" onClick={() => handlePriceSupplierGroup(rows, priceVal)} disabled={saving || !priceVal}
+                            {priceErrors[groupKey] && <div role="alert" className="mb-2 rounded-[9px] bg-red-light px-3 py-2.5 text-[12.5px] font-semibold text-red">Not saved. {priceErrors[groupKey]}</div>}
+                            <button type="button" onClick={() => handlePriceSupplierGroup(rows, priceVal, groupKey)} disabled={saving || !priceVal}
                               className="flex w-full items-center justify-center gap-2 rounded-[11px] bg-green py-2.5 text-[12.5px] font-bold text-white shadow-lift disabled:opacity-40">
                               {saving ? <span className="h-4 w-4 animate-spin-fast rounded-full border-2 border-white/30 border-t-white" /> : <><i className="bi bi-check2" /> Confirm Price for {supplier}</>}
                             </button>

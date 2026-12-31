@@ -34,13 +34,13 @@ function Lot({ k, l }) {
     <div className="border-b border-border py-2.5 last:border-b-0">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 text-[13px]">
-          <span className="font-bold text-ink">{qty(k, l.litres)}</span> <span className="text-ink-2">{l.delivered ? `from the ${short(l.delivered)} delivery` : "with no delivery recorded"}</span>
+          <span className="font-bold text-ink">{qty(k, l.litres)}</span> <span className="text-ink-2">{l.delivered ? `from the ${short(l.delivered)} delivery` : l.start ? "already in the tank when records began" : "with no delivery recorded"}</span>
           {from && <span className="block text-[12px] text-ink-3">{from}</span>}
         </div>
         <Money v={l.profit} className="flex-shrink-0 text-[13px]" />
       </div>
       <div className="mt-1.5 grid grid-cols-2 gap-3 text-[12px] text-ink-3">
-        <div>Bought at<div className={`mono text-[13px] font-bold ${l.est ? "text-amber" : "text-ink"}`}>{l.buy ? price(l.buy) : "No price"}</div>{l.est && l.buy > 0 && <div className="text-[11.5px] text-amber">Nearest price used</div>}</div>
+        <div>Bought at<div className={`mono text-[13px] font-bold ${l.est ? "text-amber" : "text-ink"}`}>{l.buy ? price(l.buy) : "No price"}</div>{l.est && l.buy > 0 && <div className="text-[11.5px] text-amber">Nearest price used</div>}{l.start && l.buy > 0 && <div className="text-[11.5px]">Price of the first delivery</div>}</div>
         <div>Sold at{l.sells.map((s, i) => <div key={i} className="mono text-[13px] font-bold text-ink">{price(s.price)}{l.sells.length > 1 && <span className="font-medium text-ink-3"> ({qty(k, s.litres)})</span>}</div>)}</div>
         <div>Cost us<div className="mono text-[13px] font-bold text-ink">{l.buy ? naira(Math.round(l.cost)) : "Not known"}</div></div>
         <div>Sold for<div className="mono text-[13px] font-bold text-ink">{naira(Math.round(l.revenue))}</div></div>

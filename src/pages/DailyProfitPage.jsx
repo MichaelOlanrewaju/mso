@@ -171,6 +171,7 @@ function NotFinal({ data, month, days, onOpen }) {
   const used = new Set(days.flatMap(d => d.products.flatMap(x => x.lots.filter(l => l.est).map(l => `${l.delivered}${x.product}`))))
   const prices = (data.unpriced || []).filter(x => !month || x.date.slice(0, 7) === month || used.has(`${x.date}${x.product}`))
   const gone = (data.noDelivery || []).filter(x => !month || x.month === month)
+  if (!prices.length && !gone.length) return null
   const span = x => (x.from === x.to ? `on ${short(x.from)}` : `between ${short(x.from)} and ${short(x.to)}`)
   return (
     <div className="rounded-[14px] bg-amber-light px-4 py-3 text-[12.5px] leading-relaxed text-amber" data-testid="not-final">
@@ -186,7 +187,7 @@ function NotFinal({ data, month, days, onOpen }) {
         <>
           <div className="mt-2 font-extrabold">Sold with no delivery recorded</div>
           <ul className="list-disc pl-5">{gone.slice(0, all || month ? undefined : 8).map((x, i) => <li key={i}>{qty(x.product, x.litres)} of {x.product}, sold {span(x)}</li>)}</ul>
-          <div>This is stock from before the first delivery on record, or a delivery that was never entered.</div>
+          <div>Stock went into the tank that was never entered as a delivery.</div>
         </>
       )}
       <button type="button" onClick={onOpen} className="mt-1 min-h-[44px] font-extrabold underline">Open Discharge</button>
