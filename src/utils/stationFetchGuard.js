@@ -1,5 +1,6 @@
 import { STATIONS, CONNECTED_KEYS, STATION_KEYS } from "../config/stations"
 import { getToken } from "./session"
+import { clearCached } from "./fetchCache"
 
 /**
  * Safety net for stations that are built in the front end but have no backend
@@ -131,6 +132,8 @@ export function installStationFetchGuard() {
     if (!url || !url.startsWith(SCRIPT_URL)) return real(input, init)
     const [i, o] = withToken(input, init)
     const response = await real(i, o)
+    /* Any action that is not a plain read may have corrected a figure. */
+    if (!/["=]action["=:\s]*"?(get|adminGet|login|ping|chat)|[?&]action=(get|adminGet|login|ping|chat)/.test(typeof o?.body === "string" ? o.body.slice(0, 400) : String(i))) clearCached()
     watchForExpiry(response)
     return response
   }

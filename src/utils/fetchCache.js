@@ -21,6 +21,11 @@ export function setCached(key, value, ttl = DEFAULT_TTL_MS) {
   store.set(key, { value, at: Date.now(), ttl })
 }
 
+/* After anything is saved, every screen must fetch again. */
+export function clearCached() {
+  store.clear()
+}
+
 export function invalidateCached(key) {
   store.delete(key)
 }
