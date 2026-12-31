@@ -70,7 +70,7 @@ function PrepareView({ auth, navigate }) {
     // One line per name: the payroll is saved by name, so a repeat would pay twice
     const named = [...new Map(staff.filter(s => s.name && s.name.trim()).map(s => [s.name, s])).values()]
     const start = run === "REJECTED"
-      ? lines.map(l => ({ staffName: l.staffName, role: l.role, basicSalary: l.basicSalary, allowances: l.allowances, deductions: l.deductions, bonus: l.bonus }))
+      ? lines.filter(l => !mine.removed?.includes(l.staffName)).map(l => ({ staffName: l.staffName, role: l.role, basicSalary: l.basicSalary, allowances: l.allowances, deductions: l.deductions, bonus: l.bonus }))
         .concat(named.filter(s => mine.added?.includes(s.name) && !lines.some(l => l.staffName === s.name)).map(fromStaff))
       : named.map(fromStaff)
     return start.map(p => {
@@ -78,6 +78,17 @@ function PrepareView({ auth, navigate }) {
       return { ...now, net: netOf(now) }
     })
   }, [lines, staff, mine, run, locked, is13])
+
+  /* A returned payroll keeps the names it was sent with. If staff were added or
+     removed since, say so and let one tap bring the sheet in line. */
+  const onSheet = people.map(p => p.staffName), onRoll = staff.map(s => s.name).filter(n => n && n.trim())
+  const listChanged = run === "REJECTED" && staffStatus === "ready" && onRoll.length > 0
+  const joined = listChanged ? [...new Set(onRoll)].filter(n => !onSheet.includes(n)) : []
+  const left = listChanged ? onSheet.filter(n => !onRoll.includes(n)) : []
+  const matchList = () => setTyped(t => {
+    const m = t[month] || {}
+    return { ...t, [month]: { ...m, added: [...(m.added || []), ...joined], removed: [...(m.removed || []).filter(n => !joined.includes(n)), ...left] } }
+  })
 
   const edit = (name, f, v) => setTyped(t => {
     const m = t[month] || {}
@@ -133,12 +144,20 @@ function PrepareView({ auth, navigate }) {
             <button type="button" onClick={() => setConfirming(true)} disabled={!!busy || net <= 0} className={primaryBtn}>{busy ? "Sending…" : run === "REJECTED" ? "Send again" : "Send to CEO"}</button>
           </div>
         )}>
-        {tab === "staff" ? <StaffSalaries staff={staff} status={staffStatus} onRetry={reloadStaff} onManage={auth.isGM ? () => navigate(`/add-staff/${activeStation()}`) : null} />
+        {tab === "staff" ? <StaffSalaries staff={staff} status={staffStatus} onRetry={reloadStaff} onManage={() => navigate(`/add-staff/${activeStation()}`)} />
           : !ready ? <Waiting failed={status === "error"} onRetry={retry} />
           : (
             <div className="grid items-start gap-3 lg:grid-cols-[400px_1fr] lg:gap-5">
               <div className="lg:sticky lg:top-4">
                 {msg && <Notice ok={msg.ok} onClose={() => setMsg(null)}>{msg.text}</Notice>}
+                {(joined.length > 0 || left.length > 0) && (
+                  <div className="mb-3 rounded-[6px] bg-[#FFF3DC] px-4 py-3 text-[13px] text-[#8A5300] shadow-sm">
+                    <div className="font-bold">The staff list has changed since this was sent</div>
+                    {joined.length > 0 && <div className="mt-1">Not on this payroll: <span className="capitalize">{joined.join(", ").toLowerCase()}</span></div>}
+                    {left.length > 0 && <div className="mt-1">No longer on the staff list: <span className="capitalize">{left.join(", ").toLowerCase()}</span></div>}
+                    <button type="button" onClick={matchList} className={`${quietBtn} mt-2.5 w-full`}>Update this payroll to match</button>
+                  </div>
+                )}
                 <PaySheet month={month} status={run} net={net} gross={net + deductions} deductions={deductions} count={people.length} record={lines[0]}
                   change={locked && changeText(net, prev)} note={locked && lines[0]?.remarks}>
                   {run === "REJECTED" && <p className="mb-0 mt-4 text-[13px] font-semibold text-[#B42318]">The CEO sent this back. Correct the figures, then send it again.</p>}
@@ -158,8 +177,8 @@ function PrepareView({ auth, navigate }) {
               ) : (
                 <div className="rounded-[6px] bg-white px-6 py-14 text-center shadow-sm">
                   <div className="text-[15px] font-bold text-ink">No staff on the payroll</div>
-                  <div className="mt-1 text-[13px] text-ink-3">{auth.isGM ? "Add staff and their salaries first." : "Ask the GM to add staff and their salaries first."}</div>
-                  {auth.isGM && <button type="button" onClick={() => navigate(`/add-staff/${activeStation()}`)} className={`${primaryBtn} mx-auto mt-4`}>Add staff</button>}
+                  <div className="mt-1 text-[13px] text-ink-3">Add staff and their salaries first.</div>
+                  <button type="button" onClick={() => navigate(`/add-staff/${activeStation()}`)} className={`${primaryBtn} mx-auto mt-4`}>Add staff</button>
                 </div>
               )}
             </div>
@@ -193,7 +212,7 @@ function StaffSalaries({ staff, status, onRetry, onManage }) {
         <div className="text-[13px] text-ink-3">{staff.length} staff, monthly basic salaries</div>
         <div className="mt-1 text-[30px] font-extrabold leading-none tracking-[-0.04em] text-brand [font-variant-numeric:tabular-nums]">{naira(sum(people, p => p.net))}</div>
       </div>
-      <PayList people={people} action={onManage && <button type="button" onClick={onManage} className={`${quietBtn} flex-shrink-0`}><i className="bi bi-pencil" /> Edit staff</button>} />
+      <PayList people={people} action={onManage && <button type="button" onClick={onManage} className={`${quietBtn} flex-shrink-0`}><i className="bi bi-person-gear" /> Add or remove staff</button>} />
     </div>
   )
 }

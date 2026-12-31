@@ -16,7 +16,12 @@ const ROLES = [
   { value: "gm",         label: "General Manager" },
 ]
 
-const ROLE_LABELS = { ceo: "CEO", owner: "CEO", gm: "GM", supervisor: "Supervisor", cashier: "Cashier", attendant: "Attendant" }
+/* Admin looks after the payroll list, not accounts: no logins, no role changes
+   on a login, and no admin, GM or CEO account. Someone who is only on payroll
+   (accountant, cleaner) can be changed whatever their role says. The server checks the same. */
+const FLOOR_ROLES = ["supervisor", "cashier", "attendant"]
+
+const ROLE_LABELS = { ceo: "CEO", owner: "CEO", gm: "GM", admin: "Admin", supervisor: "Supervisor", cashier: "Cashier", attendant: "Attendant" }
 
 const AVATAR_COLORS = ["var(--brand-accent)","#06091A","#16A34A","var(--brand-accent)","#DC2626","#7C3AED"]
 function avatarBg(name) {
@@ -42,7 +47,7 @@ export default function AddStaffPage() {
   const auth = useAuth({ requireAuth: true })
   const navigate = useNavigate()
   const { staff, saving, saveStaffMember, inviteStaff, addPayrollOnly, deleteStaff } = useStaff(auth.username)
-  usePageTitle(`Add Staff — ${getStation(activeStation()).name}`)
+  usePageTitle(`${auth.isAdmin ? "Payroll Staff" : "Add Staff"} — ${getStation(activeStation()).name}`)
 
   /* Two distinct ways to add someone, confirmed directly as separate
      needs: "invite" creates a real login account and emails
@@ -51,11 +56,13 @@ export default function AddStaffPage() {
      email — for an Attendant or anyone else who needs to be paid but
      doesn't need app access. Username/email fields only make sense
      for "invite"; payrollOnly generates its own username internally. */
-  const [addMode, setAddMode] = useState("invite") // "invite" | "payrollOnly"
+  const [pickedMode, setAddMode] = useState("invite") // "invite" | "payrollOnly"
+  const addMode = auth.isAdmin ? "payrollOnly" : pickedMode
   const [username, setUsername]       = useState("")
   const [name, setName]               = useState("")
   const [email, setEmail]             = useState("")
-  const [role, setRole]               = useState("supervisor")
+  const [pickedRole, setRole]         = useState("")
+  const role = pickedRole || (auth.isAdmin ? "attendant" : "supervisor")
   const [basicSalary, setBasicSalary] = useState("")
   const [phone, setPhone]             = useState("")
   const [feedback, setFeedback]       = useState(null)
@@ -64,12 +71,12 @@ export default function AddStaffPage() {
 
   if (auth.loading || !auth.user) return <BootStall />
 
-  if (!auth.isGM && !auth.isOwner) {
+  if (!auth.isGM && !auth.isOwner && !auth.isAdmin) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-pagebg px-6 text-center">
         <i className="bi bi-lock text-3xl text-ink-4" />
         <div className="text-[14px] font-bold text-ink">Access restricted</div>
-        <div className="text-[12.5px] text-ink-4">Only GM and Owner can add staff.</div>
+        <div className="text-[12.5px] text-ink-4">Only the CEO, GM and admin can add staff.</div>
         <button type="button" onClick={() => navigate(dashboardPathFor({ role: auth.role, station: auth.station }))}
           className="mt-2 rounded-[9px] border border-border bg-white px-4 py-2 text-[12.5px] font-bold text-ink-2">
           Back to Dashboard
@@ -78,6 +85,12 @@ export default function AddStaffPage() {
     )
   }
 
+  const mayChange = s => {
+    const r = String(s.role).toLowerCase()
+    return !auth.isAdmin || FLOOR_ROLES.includes(r) || (s.hasLogin === false && r !== "ceo" && r !== "owner")
+  }
+  const editing = staff.find(s => s.username === username.trim().toLowerCase())
+  const roleFixed = auth.isAdmin && !!editing && editing.hasLogin !== false
   const isExisting = staff.some(s => s.username === username.trim().toLowerCase())
 
   const handleConfirmDelete = async () => {
@@ -153,7 +166,7 @@ export default function AddStaffPage() {
           <i className="bi bi-arrow-left" />
         </button>
         <div className="flex-1">
-          <div className="text-[16px] font-extrabold text-ink">Add Staff</div>
+          <div className="text-[16px] font-extrabold text-ink">{auth.isAdmin ? "Payroll staff" : "Add Staff"}</div>
           <div className="text-[10px] text-ink-4">{getStation(activeStation()).legalName}</div>
         </div>
       </div>
@@ -187,7 +200,7 @@ export default function AddStaffPage() {
               separate needs, not variations of the same form. Switching
               modes doesn't touch Name/Role/Salary/Phone, only whether
               Username/Email show at all. */}
-          <div className="mb-4 flex gap-2">
+          {!auth.isAdmin && <div className="mb-4 flex gap-2">
             {[["invite", "Invite (App Login)"], ["payrollOnly", "Add to Payroll Only"]].map(([m, l]) => (
               <button key={m} type="button" onClick={() => { setAddMode(m); setUsername(""); setFeedback(null) }}
                 className={`flex-1 rounded-[9px] py-2.5 text-[12px] font-bold transition ${
@@ -196,11 +209,11 @@ export default function AddStaffPage() {
                 {l}
               </button>
             ))}
-          </div>
+          </div>}
 
           <div className="mb-4 text-[13px] font-bold text-ink">
             {addMode === "payrollOnly"
-              ? (username ? "Update payroll-only entry" : "Add someone to the payroll list — no app access")
+              ? (username ? (auth.isAdmin ? "Update staff member" : "Update payroll-only entry") : "Add someone to the payroll list — no app access")
               : isExisting ? "Update existing staff member" : "Invite a new staff member"}
           </div>
 
@@ -233,9 +246,9 @@ export default function AddStaffPage() {
           )}
 
           <div className="mb-3 grid grid-cols-2 gap-3">
-            <Field label="Role">
-              <select value={role} onChange={e => setRole(e.target.value)} className={inputCls}>
-                {ROLES.map(r => <option key={r.value} value={r.value}>{r.label}</option>)}
+            <Field label="Role" hint={roleFixed ? "GM can change" : undefined}>
+              <select value={role} disabled={roleFixed} onChange={e => setRole(e.target.value)} className={inputCls}>
+                {ROLES.filter(r => !auth.isAdmin || FLOOR_ROLES.includes(r.value) || r.value === editing?.role).map(r => <option key={r.value} value={r.value}>{r.label}</option>)}
               </select>
             </Field>
             <Field label="Basic Salary (₦)">
@@ -271,6 +284,10 @@ export default function AddStaffPage() {
                   : <><i className="bi bi-envelope-plus" /> Send Invite</>
             }
           </button>
+          {auth.isAdmin && username && (
+            <button type="button" onClick={() => { setUsername(""); setName(""); setBasicSalary(""); setPhone(""); setRole(""); setFeedback(null) }}
+              className="mt-2 h-11 w-full rounded-[11px] border border-border text-[13px] font-bold text-ink-3">Cancel, add someone new</button>
+          )}
         </form>
 
         {/* Staff roster below form */}
@@ -283,7 +300,7 @@ export default function AddStaffPage() {
               {staff.map((s, idx) => (
                 <div key={s.username}
                   className={`flex w-full items-center gap-3 px-4 py-3 ${idx < staff.length - 1 ? "border-b border-surface" : ""}`}>
-                  <button type="button"
+                  <button type="button" disabled={!mayChange(s)}
                     onClick={() => {
                       const staffHasLogin = s.hasLogin !== false
                       setAddMode(staffHasLogin ? "invite" : "payrollOnly")
@@ -294,6 +311,7 @@ export default function AddStaffPage() {
                       setUsername(s.username)
                       setName(s.name); setRole(s.role); setPhone(s.phone || "")
                       setBasicSalary(String(s.basicSalary || "")); setEmail(s.email || ""); setFeedback(null)
+                      window.scrollTo({ top: 0 })
                     }}
                     className="flex min-w-0 flex-1 items-center gap-3 text-left active:opacity-70">
                     <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full text-[11px] font-extrabold text-white"
@@ -306,15 +324,15 @@ export default function AddStaffPage() {
                     </div>
                     <div className="flex flex-shrink-0 flex-col items-end gap-0.5">
                       <div className="mono text-[12px] font-bold text-ink-2">{naira(s.basicSalary)}</div>
-                      <div className="text-[9.5px] text-cyan-dark">tap to edit</div>
+                      {mayChange(s) && <div className="text-[9.5px] text-cyan-dark">tap to edit</div>}
                     </div>
                   </button>
                   {/* Confirmed directly: GM/CEO needed a real way to remove
                       a mistaken entry themselves, in-app — a separate,
                       distinct action from tap-to-edit, with a confirmation
                       step since this can't be undone. */}
-                  <button type="button" onClick={() => setConfirmDeleteStaff(s)}
-                    className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-[8px] border border-red/20 bg-red-light text-red">
+                  <button type="button" onClick={() => setConfirmDeleteStaff(s)} aria-label={`Remove ${s.name}`}
+                    className={`${mayChange(s) ? "" : "invisible"} flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-[8px] border border-red/20 bg-red-light text-red`}>
                     <i className="bi bi-trash3 text-[12px]" />
                   </button>
                 </div>
@@ -334,7 +352,9 @@ export default function AddStaffPage() {
               <div className="text-[15px] font-extrabold text-ink">Remove from Payroll?</div>
             </div>
             <div className="mb-4 text-[13px] leading-relaxed text-ink-3">
-              {confirmDeleteStaff.name} will be removed from the payroll roster. This can't be undone — any Payroll rows already submitted under their name are left as-is.
+              {confirmDeleteStaff.name} won't be on the next payroll{confirmDeleteStaff.hasLogin !== false ? ", and can no longer log in to the app" : ""}. Payrolls already sent stay as they are. This can't be undone.
+              <span className="mt-2 block">If you still owe them this month's pay, send the payroll before removing them.</span>
+              {String(confirmDeleteStaff.role).toLowerCase() === "attendant" && <span className="mt-2 block">Also mark them inactive under Attendants, or "Add attendants" will bring them back.</span>}
             </div>
             <div className="flex gap-2.5">
               <button type="button" onClick={() => setConfirmDeleteStaff(null)} disabled={deleting}
