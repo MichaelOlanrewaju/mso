@@ -26,7 +26,34 @@ function Lot({ k, l }) {
       <div className="mt-1.5 grid grid-cols-2 gap-3 text-[12px] text-ink-3">
         <div>Bought at<div className={`mono text-[13px] font-bold ${l.est ? "text-amber" : "text-ink"}`}>{l.buy ? price(l.buy) : "No price"}</div>{l.est && l.buy > 0 && <div className="text-[11.5px] text-amber">Nearest price used</div>}</div>
         <div>Sold at{l.sells.map((s, i) => <div key={i} className="mono text-[13px] font-bold text-ink">{price(s.price)}{l.sells.length > 1 && <span className="font-medium text-ink-3"> ({qty(k, s.litres)})</span>}</div>)}</div>
+        <div>Cost us<div className="mono text-[13px] font-bold text-ink">{l.buy ? naira(Math.round(l.cost)) : "Not known"}</div></div>
+        <div>Sold for<div className="mono text-[13px] font-bold text-ink">{naira(Math.round(l.revenue))}</div></div>
       </div>
+    </div>
+  )
+}
+
+/* The dips the litres come from, tank by tank. */
+function Tanks({ k, x }) {
+  if (!x.tanks?.length) return null
+  const down = x.tanks.reduce((t, a) => t + a.down, 0), used = Math.abs(down - x.left) < 1
+  const n = v => (Number(v) || 0).toLocaleString("en-NG", { maximumFractionDigits: 2 })
+  const cell = "mono py-1.5 text-right text-[12.5px] font-bold"
+  return (
+    <div className="my-2 rounded-[10px] bg-surface px-3 py-2" data-testid="day-tanks">
+      <table className="w-full border-collapse">
+        <thead><tr>{["Tank dip", "Opening", "Closing", "Went down"].map((h, i) => <th key={h} scope="col" className={`!bg-transparent !p-0 !py-1 !text-[11.5px] !font-semibold !normal-case !tracking-normal !text-ink-3 ${i ? "!text-right" : "!text-left"}`}>{h}</th>)}</tr></thead>
+        <tbody>
+          {x.tanks.map(t => (
+            <React.Fragment key={t.name}>
+              <tr className="border-t border-border"><th scope="row" className="py-1.5 text-left text-[12.5px] font-bold text-ink">{t.name}</th><td className={`${cell} text-ink`}>{n(t.open)}</td><td className={`${cell} text-ink`}>{t.close ? n(t.close) : t.down ? "0" : "No dip"}</td><td className={`${cell} text-ink`}>{n(t.down)}</td></tr>
+              {(t.delivered > 0 || t.extra !== 0) && <tr><td colSpan={4} className="pb-1.5 text-[11.5px] leading-snug text-ink-3">{t.delivered > 0 && t.extra >= 0 && <>Opening includes {qty(k, t.delivered)} delivered that day. </>}{t.extra > 0 && <span className="text-red">Opening is {qty(k, t.extra)} more than the last closing, with no delivery recorded for it.</span>}{t.extra < 0 && <span className="text-red">{t.delivered > 0 ? `${qty(k, t.delivered)} was recorded as delivered, but the tank rose by ${qty(k, t.delivered + t.extra)}. Check for a double entry.` : `Opening is ${qty(k, -t.extra)} less than the last closing.`}</span>}</td></tr>}
+            </React.Fragment>
+          ))}
+          <tr className="border-t border-ink-3"><th scope="row" colSpan={3} className="py-1.5 text-left text-[12.5px] font-extrabold text-ink">Left the tanks</th><td className={`${cell} !font-extrabold text-ink`}>{n(down)}</td></tr>
+        </tbody>
+      </table>
+      {!used && <div className="pb-1 text-[11.5px] leading-snug text-red">These dips do not agree with the pumps, so the pump litres are used instead.</div>}
     </div>
   )
 }
@@ -39,10 +66,11 @@ function Product({ x }) {
         <span className="text-[13.5px] font-extrabold text-ink">{NAMES[k]}</span>
         <span className="mono text-[12.5px] font-bold text-ink-2">{k === "OTHER" ? naira(Math.round(x.revenue)) : `${qty(k, x.sold)} sold`}</span>
       </div>
+      <Tanks k={k} x={x} />
       {x.lots.map((l, i) => <Lot key={i} k={k} l={l} />)}
       {Math.abs(x.margin) >= 0.01 && (
         <div className="flex items-start justify-between gap-3 border-t border-border py-2.5 text-[13px]">
-          <span className="min-w-0"><span className="font-bold text-ink">Margin {x.margin > 0 ? "+" : "−"}{qty(k, Math.abs(x.margin))}</span><span className="block text-[12px] text-ink-3">{x.margin > 0 ? "Sold more than left the tanks" : "Left the tanks, not sold by the pumps"}</span></span>
+          <span className="min-w-0"><span className="font-bold text-ink">Margin {x.margin > 0 ? "+" : "−"}{qty(k, Math.abs(x.margin))}</span><span className="block text-[12px] text-ink-3">{qty(k, x.sold)} sold by the pumps, {qty(k, x.left)} left the tanks</span></span>
           <Money v={x.marginValue} className="flex-shrink-0 text-[13px]" />
         </div>
       )}
