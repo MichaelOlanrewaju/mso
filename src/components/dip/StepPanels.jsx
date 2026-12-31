@@ -39,13 +39,15 @@ export function TankStepPanel({ cfg, tankState, mode, onTankChange, price }) {
           <i className={`bi ${cfg.product === "LPG" ? "bi-fire" : "bi-water"} text-xl`} style={{ color: DOT_COLOR[cfg.product] }} />
         </div>
         <div>
-          <div className="text-[16px] font-extrabold text-ink">{cfg.id} — {cfg.product}</div>
+          <div className="text-[16px] font-extrabold text-ink">{cfg.name ? `${cfg.name} (${cfg.id})` : `${cfg.id} — ${cfg.product}`}</div>
           <div className="flex items-center gap-1.5 text-[12px] text-ink-4">
             Feeds {cfg.pumps.join(", ")}
             {mode === "open" && pct > 0 && <span className="font-mono text-ink-3">· {pct}% capacity</span>}
           </div>
         </div>
       </div>
+
+      {cfg.note && <div className="mb-3 rounded-[12px] bg-surface px-3.5 py-2.5 text-[12.5px] leading-relaxed text-ink-2" data-testid="tank-note">{cfg.note}</div>}
 
       <div className="mb-3 text-[10px] font-bold uppercase tracking-[1.2px] text-ink-4">
         {mode === "open" ? "Opening stock reading" : "Closing stock reading"}

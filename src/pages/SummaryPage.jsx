@@ -97,7 +97,7 @@ function shiftSummaryDate(value, delta) {
 // "submitted" when ANY tank (or LPG) has a closing > 0 or a stored diff > 0;
 // then every tank's 0 counts as a genuine empty tank, not "not entered".
 function dipClosed(report) {
-  return ["tk1","tk2","tk3","tk4"].some(k => (Number(report[`${k}_closing`]) || 0) > 0 || (Number(report[`${k}_diff`]) || 0) > 0)
+  return ["tk1","tk2","tk3","tk4","tk6"].some(k => (Number(report[`${k}_closing`]) || 0) > 0 || (Number(report[`${k}_diff`]) || 0) > 0)
     || (Number(report.lpg_tank_closing) || 0) > 0
 }
 
@@ -119,9 +119,11 @@ export function tankRows(report, marginByTank) {
       const k = t.id.toLowerCase()
       return { id: t.id.replace("TK", "TK "), product: t.product, opening: report[`${k}_opening`], closing: report[`${k}_closing`], diff: liveDiff(report, k), margin: marginByTank?.[t.id] ?? report[`${k}_margin`] }
     }),
-    ...(report.lpg_tank_opening > 0 || report.lpg_tank_closing > 0
-      ? [{ id: "TK 5", product: "LPG", unit: "kg", opening: report.lpg_tank_opening, closing: report.lpg_tank_closing, diff: liveDiff(report, "lpg_tank"), margin: marginByTank?.TK5 ?? report.lpg_tank_margin }]
-      : []),
+    /* Every gas tank that was dipped. The first is stored under its old field names. */
+    ...tanksFor(activeStation()).filter(t => t.product === "LPG").map(t => {
+      const k = t.id === "TK5" ? "lpg_tank" : t.id.toLowerCase()
+      return { id: t.id.replace("TK", "TK "), product: "LPG", unit: "kg", opening: report[`${k}_opening`], closing: report[`${k}_closing`], diff: liveDiff(report, k), margin: marginByTank?.[t.id] ?? report[`${k}_margin`] }
+    }).filter(t => t.opening > 0 || t.closing > 0),
   ]
 }
 

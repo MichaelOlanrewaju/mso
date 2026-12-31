@@ -23,7 +23,7 @@ export default function StepsDrawer({ open, onClose, steps, current, mode, tankS
           {steps.map((step, i) => {
             const isDone = i < current
             const isNow = i === current
-            const label = `${step.cfg.id} — ${mode === "open" ? "Opening" : "Closing"} Stock`
+            const label = `${step.cfg.name || step.cfg.id} — ${mode === "open" ? "Opening" : "Closing"} Stock`
             const sub = `${step.cfg.product} · Feeds ${step.cfg.pumps.join(", ")}`
 
             return (

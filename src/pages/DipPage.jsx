@@ -302,7 +302,7 @@ function DipInner() {
     const isSuspicious = mode === "close" && entered(val) && Number(val) > 0
       && openVal > 0 && Number(val) < openVal * 0.3
     return {
-      label: `${t.id} — ${t.product} ${mode === "open" ? "Opening" : "Closing"}`,
+      label: `${t.name || t.id} — ${t.product} ${mode === "open" ? "Opening" : "Closing"}`,
       value: entered(val) ? litres(Number(val)) : "Not entered",
       warn: !entered(val) || isSuspicious,
     }
@@ -493,7 +493,7 @@ function DipInner() {
                       {hasValue ? <i className="bi bi-check2" aria-label="Entered" /> : i + 1}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[11.5px] font-bold text-slate-800">{s.cfg.id} <span className="font-medium text-slate-500">· {s.cfg.product}</span></span>
+                      <span className="block truncate text-[11.5px] font-bold text-slate-800">{s.cfg.name || s.cfg.id} <span className="font-medium text-slate-500">· {s.cfg.product}</span></span>
                       
                     </span>
                     <span className={`flex-shrink-0 font-mono text-[11.5px] font-bold ${hasValue ? "text-slate-800" : "text-slate-400"}`}>{hasValue ? `${litresValue(Number(value))}${s.cfg.unit || "L"}` : "—"}</span>

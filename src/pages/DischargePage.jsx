@@ -30,7 +30,7 @@ function dischargeOptionsFor(stationKey) {
      should now go through the same discharge analysis as PMS/AGO,
      tracked in KG rather than litres. */
   return tanksFor(stationKey)
-    .map(t => ({ value: t.id, label: `${t.id} — ${t.product}` }))
+    .map(t => ({ value: t.id, label: t.name ? `${t.name} (${t.id})` : `${t.id} — ${t.product}` }))
 }
 
 // Real Discharge sheet column names — these match the live spreadsheet
