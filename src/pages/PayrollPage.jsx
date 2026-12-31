@@ -58,10 +58,15 @@ function PrepareView({ auth, navigate }) {
   const is13 = isThirteenth(month)
   const lines = book[month] || []
   const run = lines[0]?.status || null
-  const locked = run === "PENDING" || run === "APPROVED"
-  const mine = typed[month] || {}
+  /* A payroll waiting for the CEO can still be corrected. What is typed belongs to
+     the copy it was opened from: if that copy has changed since, it is left alone. */
+  const stamp = String(lines[0]?.timestamp || "")
+  const fixing = run === "PENDING" && !!stamp && typed[month]?.from === stamp
+  const locked = run === "APPROVED" || (run === "PENDING" && !fixing)
+  const reopened = run === "REJECTED" || fixing // starts from the figures already sent
+  const mine = (run !== "PENDING" || fixing) && typed[month] || {}
 
-  /* Start from the rejected figures, or the staff list, and lay what was typed
+  /* Start from the figures already sent, or the staff list, and lay what was typed
      on top. Nobody can drop off the payroll because someone else was edited. */
   const people = useMemo(() => {
     if (locked) return asRecord(lines)
@@ -69,7 +74,7 @@ function PrepareView({ auth, navigate }) {
     const fromStaff = s => ({ staffName: s.name, role: s.role, basicSalary: is13 ? "" : Number(s.basicSalary) || 0, allowances: 0, deductions: 0, bonus: 0 })
     // One line per name: the payroll is saved by name, so a repeat would pay twice
     const named = [...new Map(staff.filter(s => s.name && s.name.trim()).map(s => [s.name, s])).values()]
-    const start = run === "REJECTED"
+    const start = reopened
       ? lines.filter(l => !mine.removed?.includes(l.staffName)).map(l => ({ staffName: l.staffName, role: l.role, basicSalary: l.basicSalary, allowances: l.allowances, deductions: l.deductions, bonus: l.bonus }))
         .concat(named.filter(s => mine.added?.includes(s.name) && !lines.some(l => l.staffName === s.name)).map(fromStaff))
       : named.map(fromStaff)
@@ -77,12 +82,12 @@ function PrepareView({ auth, navigate }) {
       const now = { ...p, ...(mine.lines?.[p.staffName] || {}), usual: usual[p.staffName] || 0 }
       return { ...now, net: netOf(now) }
     })
-  }, [lines, staff, mine, run, locked, is13])
+  }, [lines, staff, mine, reopened, locked, is13])
 
-  /* A returned payroll keeps the names it was sent with. If staff were added or
+  /* A reopened payroll keeps the names it was sent with. If staff were added or
      removed since, say so and let one tap bring the sheet in line. */
   const onSheet = people.map(p => p.staffName), onRoll = staff.map(s => s.name).filter(n => n && n.trim())
-  const listChanged = run === "REJECTED" && staffStatus === "ready" && onRoll.length > 0
+  const listChanged = reopened && staffStatus === "ready" && onRoll.length > 0
   const joined = listChanged ? [...new Set(onRoll)].filter(n => !onSheet.includes(n)) : []
   const left = listChanged ? onSheet.filter(n => !onRoll.includes(n)) : []
   const matchList = () => setTyped(t => {
@@ -95,7 +100,7 @@ function PrepareView({ auth, navigate }) {
     return { ...t, [month]: { ...m, lines: { ...m.lines, [name]: { ...m.lines?.[name], [f]: v } } } }
   })
   const setNote = v => setTyped(t => ({ ...t, [month]: { ...t[month], note: v } }))
-  const note = mine.note ?? (run === "REJECTED" ? lines[0]?.remarks || "" : "")
+  const note = mine.note ?? (reopened ? lines[0]?.remarks || "" : "")
 
   const net = sum(people, p => p.net)
   const deductions = sum(people, p => p.deductions)
@@ -109,11 +114,11 @@ function PrepareView({ auth, navigate }) {
   const submit = async () => {
     setConfirming(false)
     const d = await save({
-      month, remarks: note,
+      month, remarks: note, seen: fixing ? stamp : "",
       lines: people.map(p => ({ staffName: p.staffName, role: p.role, basicSalary: Number(p.basicSalary) || 0, allowances: Number(p.allowances) || 0, deductions: Number(p.deductions) || 0, bonus: Number(p.bonus) || 0 })),
     })
     if (d.ok) setTyped(t => { const n = { ...t }; delete n[month]; return n })
-    setMsg({ ok: !!d.ok, text: d.ok ? `${monthLabel(month)} sent to the CEO for approval.` : d.error || "It wasn't sent. Try again." })
+    setMsg({ ok: !!d.ok, text: d.ok ? (fixing ? `${monthLabel(month)} corrected. The CEO will see the new figures.` : `${monthLabel(month)} sent to the CEO for approval.`) : d.error || "It wasn't sent. Try again." })
     window.scrollTo({ top: 0 })
   }
   const addAttendants = async () => {
@@ -122,10 +127,17 @@ function PrepareView({ auth, navigate }) {
     setSyncing(false)
     const names = (d.added || []).map(a => a?.name || a)
     const n = names.length
-    // A returned payroll keeps its own list, so newcomers have to be added to it
-    if (n && run === "REJECTED") setTyped(t => ({ ...t, [month]: { ...t[month], added: [...(t[month]?.added || []), ...names] } }))
+    // A reopened payroll keeps its own list, so newcomers have to be added to it
+    if (n && reopened) setTyped(t => ({ ...t, [month]: { ...t[month], added: [...(t[month]?.added || []), ...names] } }))
     setMsg({ ok: !!d.ok, text: !d.ok ? d.error || "Couldn't add the attendants. Try again." : n ? `${n} attendant${n > 1 ? "s" : ""} added. Enter their pay below.` : "Every active attendant is already here." })
   }
+
+  const startFixing = () => { setMsg(null); setTyped(t => ({ ...t, [month]: { from: stamp } })) }
+  const stopFixing = () => setTyped(t => { const n = { ...t }; delete n[month]; return n })
+  const sentNet = sum(lines, l => l.netPay)
+  const pay = l => [l.basicSalary, l.allowances, l.deductions, l.bonus].map(v => Number(v) || 0).join()
+  const changed = !fixing || people.length !== lines.length || note !== (lines[0]?.remarks || "")
+    || people.some(p => { const l = lines.find(x => x.staffName === p.staffName); return !l || pay(l) !== pay(p) })
 
   const ready = status === "ready" && staffStatus !== "loading"
   const prev = previousRun(book, month)
@@ -141,7 +153,8 @@ function PrepareView({ auth, navigate }) {
               <div className="text-[12px] text-ink-3">{is13 ? `${people.length - unpaid.length} of ${people.length} staff entered` : `${people.length} staff`}</div>
               <div className="truncate text-[19px] font-extrabold tracking-[-0.02em] text-ink [font-variant-numeric:tabular-nums]">{naira(net)}</div>
             </div>
-            <button type="button" onClick={() => setConfirming(true)} disabled={!!busy || net <= 0} className={primaryBtn}>{busy ? "Sending…" : run === "REJECTED" ? "Send again" : "Send to CEO"}</button>
+            {fixing && <button type="button" onClick={stopFixing} disabled={!!busy} className={quietBtn} style={{ height: 48 }}>Cancel</button>}
+            <button type="button" onClick={() => setConfirming(true)} disabled={!!busy || net <= 0 || !changed} className={primaryBtn}>{busy ? (fixing ? "Saving…" : "Sending…") : fixing ? "Save" : run === "REJECTED" ? "Send again" : "Send to CEO"}</button>
           </div>
         )}>
         {tab === "staff" ? <StaffSalaries staff={staff} status={staffStatus} onRetry={reloadStaff} onManage={() => navigate(`/add-staff/${activeStation()}`)} />
@@ -161,6 +174,10 @@ function PrepareView({ auth, navigate }) {
                 <PaySheet month={month} status={run} net={net} gross={net + deductions} deductions={deductions} count={people.length} record={lines[0]}
                   change={locked && changeText(net, prev)} note={locked && lines[0]?.remarks}>
                   {run === "REJECTED" && <p className="mb-0 mt-4 text-[13px] font-semibold text-[#B42318]">The CEO sent this back. Correct the figures, then send it again.</p>}
+                  {run === "PENDING" && !fixing && (
+                    <button type="button" onClick={startFixing} disabled={!!busy} className={`${quietBtn} mt-5 w-full`}><i className="bi bi-pencil-square" /> Correct this payroll</button>
+                  )}
+                  {fixing && <p className="mb-0 mt-4 text-[13px] font-semibold text-[#8A5300]">Tap a name to correct it, then tap Save. Until then the CEO still sees the figures you sent.</p>}
                   {run === "APPROVED" && <PrintButton />}
                   {!locked && (
                     <label className="mt-5 block">
@@ -185,14 +202,15 @@ function PrepareView({ auth, navigate }) {
           )}
       </PayrollFrame>
       <PrintSheet month={month} status={run} people={people} net={net} record={lines[0]} />
-      <ConfirmSubmitModal open={confirming} title={`Send ${monthLabel(month)} to the CEO?`} subtitle="You can't change it after this unless the CEO sends it back."
+      <ConfirmSubmitModal open={confirming} title={fixing ? `Save the correction to ${monthLabel(month)}?` : `Send ${monthLabel(month)} to the CEO?`} subtitle={fixing ? "The CEO will be told, and will see what changed." : "You can still correct it until the CEO approves it."}
         rows={[
           { label: "Staff", value: String(people.length) },
           { label: is13 ? "13th month" : "Before shortages", value: naira(net + deductions) },
           { label: "Shortages", value: naira(deductions) },
-          { label: "Total to pay", value: naira(net) },
+          ...(fixing ? [{ label: "Total you sent", value: naira(sentNet) }] : []),
+          { label: fixing ? "New total to pay" : "Total to pay", value: naira(net) },
         ]}
-        warnings={warnings} confirming={busy === "save"} confirmLabel="Send to CEO" busyLabel="Sending…" onConfirm={submit} onCancel={() => setConfirming(false)} />
+        warnings={warnings} confirming={busy === "save"} confirmLabel={fixing ? "Save correction" : "Send to CEO"} busyLabel={fixing ? "Saving…" : "Sending…"} onConfirm={submit} onCancel={() => setConfirming(false)} />
     </>
   )
 }
@@ -248,7 +266,7 @@ function OwnerView({ auth, navigate }) {
 
   const confirm = async () => {
     const decision = asking
-    const d = await decide({ month, decision })
+    const d = await decide({ month, decision, seen: lines[0]?.timestamp })
     setAsking(null)
     setMsg({ ok: !!d.ok, text: !d.ok ? d.error || "It didn't go through. Try again." : decision === "approve" ? `${monthLabel(month)} approved.` : `${monthLabel(month)} sent back for changes.` })
     window.scrollTo({ top: 0 })

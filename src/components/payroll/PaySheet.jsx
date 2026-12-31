@@ -126,6 +126,12 @@ export function PaySheet({ month, status, net, gross, deductions, count, record,
             <div className="whitespace-pre-wrap">{note}</div>
           </div>
         )}
+        {record?.corrections && (
+          <div className="mt-5 border-l-[3px] border-[#E0A030] pl-3 text-[13px] leading-relaxed text-ink-2">
+            <div className="text-[11.5px] font-bold text-[#8A5300]">Corrected after it was sent</div>
+            <div className="whitespace-pre-wrap break-words">{record.corrections}</div>
+          </div>
+        )}
         {children}
       </div>
     </section>

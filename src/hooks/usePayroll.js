@@ -208,9 +208,11 @@ export function usePayrollBook(username) {
     }
   }, [call, load])
 
-  const save = useCallback(({ month, lines, remarks }) =>
-    act("save", { action: "savePayrollGET", month, remarks: remarks || "", lines: encodeURIComponent(JSON.stringify(lines)) }), [act])
-  const decide = useCallback(({ month, decision }) => act(decision, { action: "approvePayroll", month, decision }), [act])
+  /* `seen` is the time stamp of the copy on screen. The server refuses to correct
+     or approve anything newer than what the person was looking at. */
+  const save = useCallback(({ month, lines, remarks, seen }) =>
+    act("save", { action: "savePayrollGET", month, remarks: remarks || "", ...(seen ? { correct: "1", seen } : {}), lines: encodeURIComponent(JSON.stringify(lines)) }), [act])
+  const decide = useCallback(({ month, decision, seen }) => act(decision, { action: "approvePayroll", month, decision, seen: seen || "" }), [act])
   const retry = useCallback(() => { setStatus("loading"); load() }, [load])
 
   return { status, book, busy, save, decide, retry }
@@ -253,15 +255,16 @@ export function usePendingPayroll(username) {
     url.searchParams.set("station", activeStation())
     url.searchParams.set("month", month)
     url.searchParams.set("decision", decision)
+    url.searchParams.set("seen", pending.find(p => p.month === month)?.submittedAt || "")
     url.searchParams.set("username", username || "")
       url.searchParams.set("token", getToken())
     try {
       const res = await fetch(url.toString(), { method: "GET", redirect: "follow" })
       const d = await res.json()
-      if (d.ok) load()
+      load() // also when refused: it may have been corrected since
       return d
     } catch { return { ok: false, error: "Network error" } }
-  }, [load])
+  }, [load, pending])
 
   return { status, pending, approve, refresh: load }
 }
