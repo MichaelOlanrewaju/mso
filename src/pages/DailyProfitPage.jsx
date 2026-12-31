@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom"
 import BootStall from "../components/ui/BootStall"
 import { PrintHeader } from "../components/ui/PrintElements"
 import { PageHeader } from "../components/ui/system/Ui"
-import { DayCard, Money, PRODUCTS, ProductLines, signed } from "../components/pnl/DayProfit"
+import { DayCard, Money, PRODUCTS, ProductLines, qty, signed } from "../components/pnl/DayProfit"
 import { getStation } from "../config/stations"
 import { useAuth, dashboardPathFor } from "../hooks/useAuth"
 import { usePageTitle } from "../hooks/usePageTitle"
@@ -164,6 +164,36 @@ function Projection({ all, salaries, months }) {
   )
 }
 
+/* Names what is missing, so somebody can go and enter it. For one month: the deliveries of
+   that month with no price, and any older one still being sold in it. */
+function NotFinal({ data, month, days, onOpen }) {
+  const [all, setAll] = useState(false)
+  const used = new Set(days.flatMap(d => d.products.flatMap(x => x.lots.filter(l => l.est).map(l => `${l.delivered}${x.product}`))))
+  const prices = (data.unpriced || []).filter(x => !month || x.date.slice(0, 7) === month || used.has(`${x.date}${x.product}`))
+  const gone = (data.noDelivery || []).filter(x => !month || x.month === month)
+  const span = x => (x.from === x.to ? `on ${short(x.from)}` : `between ${short(x.from)} and ${short(x.to)}`)
+  return (
+    <div className="rounded-[14px] bg-amber-light px-4 py-3 text-[12.5px] leading-relaxed text-amber" data-testid="not-final">
+      <strong>Not final.</strong> The nearest known price is used for the fuel below until the real one is entered.
+      {prices.length > 0 && (
+        <>
+          <div className="mt-2 font-extrabold">{prices.length} deliver{prices.length === 1 ? "y has" : "ies have"} no buying price</div>
+          <ul className="list-disc pl-5">{(all ? prices : prices.slice(0, 8)).map((x, i) => <li key={i}>{longDay(x.date)}, {x.product}, {qty(x.product, x.litres)}{x.supplier ? `, ${x.supplier}` : ""}</li>)}</ul>
+          {prices.length > 8 && <button type="button" onClick={() => setAll(v => !v)} className="min-h-[44px] font-bold underline">{all ? "Show fewer" : `Show all ${prices.length}`}</button>}
+        </>
+      )}
+      {gone.length > 0 && (
+        <>
+          <div className="mt-2 font-extrabold">Sold with no delivery recorded</div>
+          <ul className="list-disc pl-5">{gone.slice(0, all || month ? undefined : 8).map((x, i) => <li key={i}>{qty(x.product, x.litres)} of {x.product}, sold {span(x)}</li>)}</ul>
+          <div>This is stock from before the first delivery on record, or a delivery that was never entered.</div>
+        </>
+      )}
+      <button type="button" onClick={onOpen} className="mt-1 min-h-[44px] font-extrabold underline">Open Discharge</button>
+    </div>
+  )
+}
+
 function PrintTable({ head, rows, foot }) {
   const cell = i => ({ padding: "4px 3px", fontSize: 8.8, letterSpacing: 0, textTransform: "none", textAlign: i ? "right" : "left", whiteSpace: "nowrap", borderBottom: "1px solid #D5DBE5" })
   return (
@@ -273,7 +303,7 @@ export default function DailyProfitPage() {
           {ready && shown.length > 0 && (
             <div className="space-y-3">
               {noCost >= 1 && <div className="rounded-[14px] bg-red-light px-4 py-3 text-[12.5px] leading-relaxed text-red"><strong>The profit is too high.</strong> {naira(Math.round(noCost))} of these sales have no buying price at all, so the whole amount is counted as profit. Add the price under Discharge.</div>}
-              {guessed && <div className="rounded-[14px] bg-amber-light px-4 py-3 text-[12.5px] leading-relaxed text-amber"><strong>Not final.</strong> Some fuel sold has no buying price, or its delivery was not recorded. The nearest price is used until it is entered.</div>}
+              {guessed && <NotFinal data={data} month={view === "day" ? data.month : ""} days={days} onOpen={() => navigate(`/discharge/${activeStation()}`)} />}
 
               {view === "day" && total && (
                 <section className="rounded-[16px] bg-white px-4 py-3 shadow-sm" data-testid="month-total">
