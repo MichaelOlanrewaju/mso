@@ -83,6 +83,22 @@ function productIcon(product) {
   return "bi-fuel-pump"
 }
 
+// Who saved the delivery, and when. Older Code files send only the username.
+function AddedBy({ r, priced }) {
+  const plain = u => { const n = String(u || "").split("@")[0]; return n && n[0].toUpperCase() + n.slice(1) }
+  const who = r.addedBy || plain(r[COL.SUBMITTED_BY])
+  const by = priced ? r.pricedBy || plain(r["Approved By"]) : ""
+  const t = r.Timestamp ? new Date(r.Timestamp) : null
+  const when = t && !isNaN(t) ? t.toLocaleString("en-GB", { timeZone: "Africa/Lagos", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true }) : ""
+  if (!who && !by) return null
+  return (
+    <div className="mt-0.5 text-[11.5px] leading-snug text-ink-3" data-testid="added-by">
+      {who && <>Added by <strong className="text-ink-2">{who}</strong>{when && `, ${when}`}</>}
+      {by && <span className="block">Priced by <strong className="text-ink-2">{by}</strong></span>}
+    </div>
+  )
+}
+
 // Robust status check — a record only counts as priced if Status is
 // explicitly "PRICED". Anything else (blank, "PENDING", unexpected
 // casing from older rows saved before the schema was fully migrated)
@@ -1241,6 +1257,7 @@ export default function DischargePage() {
                                       </button>
                                     )}
                                   </div>
+                                  <div className="pl-[23px]"><AddedBy r={r} priced={isGMOrOwner && Number(r[COL.PRICE]) > 0} /></div>
                                   {(r[COL.TRUCK] || r[COL.WAYBILL] || r[COL.NOTES]) && (
                                     <div className="mt-1 pl-[21px] text-[10px] text-ink-4">
                                       {r[COL.TRUCK] && <span className="mr-2"><i className="bi bi-truck mr-0.5 opacity-60" />{r[COL.TRUCK]}</span>}
@@ -1490,6 +1507,7 @@ export default function DischargePage() {
                                       {orderedVal > 0 && (
                                         <div className="text-[10px] text-ink-4">Expected {qty(orderedVal)}</div>
                                       )}
+                                      <AddedBy r={r} />
                                     </div>
                                     <div className="mono font-bold text-navy">{qty(r[COL.ACTUAL])}</div>
                                     {shortageVal !== 0 && (
