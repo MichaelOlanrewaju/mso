@@ -146,8 +146,8 @@ export const STATIONS = {
       { id: "TK3", product: "AGO", cap: 44500, pumps: ["P1"] },
       /* Two gas tanks, each with its own pump, both open for entry every day so either can be sold
          from at any time. The server has known both since 18 Dec 2026. */
-      { id: "TK5", name: "Gas Tank 1", product: "LPG", cap: 2500, unit: "KG", pumps: ["LPG1"], note: "Dip both gas tanks every morning and night, even when only one is selling." },
-      { id: "TK6", name: "Gas Tank 2", product: "LPG", cap: 2500, unit: "KG", pumps: ["LPG2"], note: "Dip both gas tanks every morning and night, even when only one is selling." },
+      { id: "TK5", name: "Gas Tank 1", product: "LPG", cap: 2500, unit: "KG", pumps: ["LPG1"], note: "Enter the gas tank you are selling from. If both are selling, enter both. Leave a tank you did not use blank." },
+      { id: "TK6", name: "Gas Tank 2", product: "LPG", cap: 2500, unit: "KG", pumps: ["LPG2"], note: "Enter the gas tank you are selling from. If both are selling, enter both. Leave a tank you did not use blank." },
     ],
     pumps: [
       { id: "P1", tank: "TK2", product: "PMS" },

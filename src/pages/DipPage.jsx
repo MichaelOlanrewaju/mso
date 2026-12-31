@@ -295,6 +295,10 @@ function DipInner() {
      impossible to record and warned about a perfectly good measurement. */
   const entered = v => v !== "" && v !== null && v !== undefined && !Number.isNaN(Number(v))
 
+  /* With two gas tanks, one may simply not be in use. Leaving it blank is fine. */
+  const gasCount = tanksFor(activeStation()).filter(t => t.product === "LPG").length
+  const canSkip = t => t.product === "LPG" && gasCount > 1
+
   const reviewRows = tanksFor(activeStation()).map(t => {
     const st = tankState[t.id] || {}
     const val = mode === "open" ? st.open : st.close
@@ -303,8 +307,8 @@ function DipInner() {
       && openVal > 0 && Number(val) < openVal * 0.3
     return {
       label: `${t.name || t.id} — ${t.product} ${mode === "open" ? "Opening" : "Closing"}`,
-      value: entered(val) ? litres(Number(val)) : "Not entered",
-      warn: !entered(val) || isSuspicious,
+      value: entered(val) ? litres(Number(val)) : canSkip(t) ? "Not used" : "Not entered",
+      warn: (!entered(val) && !canSkip(t)) || isSuspicious,
     }
   })
   const reviewWarnings = []
@@ -312,6 +316,7 @@ function DipInner() {
     const st = tankState[t.id] || {}
     const val = mode === "open" ? st.open : st.close
     const openVal = st.open
+    if (!entered(val) && canSkip(t)) return
     if (!entered(val)) {
       reviewWarnings.push(`${t.id} has no ${mode === "open" ? "opening" : "closing"} reading entered.`)
     } else if (Number(val) === 0) {

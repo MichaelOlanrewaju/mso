@@ -198,6 +198,10 @@ export function useDipData(username, selectedDate) {
               close: rawClose === "" || rawClose === null || rawClose === undefined ? "" : Number(rawClose),
             }
           })
+          /* Before the day is closed, a saved 0 in a gas closing only means nobody typed it yet. Shown
+             blank, so a second gas tank that was not used can be told from one that sold out. */
+          const gasTanks = tanksFor(activeStation()).filter(t => t.product === "LPG")
+          if (gasTanks.length > 1 && !tanksFor(activeStation()).some(t => Number(next[t.id]?.close) > 0)) gasTanks.forEach(t => { next[t.id].close = "" })
           setTankState(next)
 
           /* Any tank with a reading means that dip was done — TK1/TK2 alone
@@ -403,7 +407,11 @@ export function useDipData(username, selectedDate) {
       tanksFor(activeStation()).forEach(t => {
         const st = tankState[t.id] || {}
         const o = isEntered(st.open) ? Number(st.open) : 0
-        const c = isEntered(st.close) ? Number(st.close) : 0
+        /* Where there are two gas tanks, one may not be used all day. Left blank at night, it
+           still holds what it opened with. If its pump did sell, the dips and pump will disagree
+           and the day is flagged, so a forgotten dip is not hidden. */
+        const spare = t.product === "LPG" && tanksFor(activeStation()).filter(x => x.product === "LPG").length > 1
+        const c = isEntered(st.close) ? Number(st.close) : spare ? o : 0
         if (t.id === "TK5") {
           data.lpg_tank_opening = o
           data.lpg_tank_closing = c
