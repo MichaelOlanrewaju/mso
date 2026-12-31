@@ -116,7 +116,6 @@ function Delivery({ b }) {
           {Math.abs(b.adjusted) >= 1 && <Row label="Corrected to the tank dip" value={`${b.adjusted > 0 ? "+" : "−"} ${qty(k, Math.abs(b.adjusted))}`} tone="text-ink-3" />}
         </div>
       )}
-      {b.short >= 1 && <div className="mt-1 text-[12px] font-semibold text-red">{qty(k, b.short)} short on this delivery, not in the profit here.</div>}
     </li>
   )
 }

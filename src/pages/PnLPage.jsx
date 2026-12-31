@@ -314,7 +314,6 @@ export default function PnLPage() {
                 <i className="bi bi-exclamation-triangle-fill mt-0.5 text-[13px] text-amber" />
                 <div className="text-[12px] leading-relaxed text-amber">
                   <strong>{data.dischargeLines.filter(l => !l.priced).length} deliver{data.dischargeLines.filter(l => !l.priced).length !== 1 ? "ies" : "y"} in this period not yet priced by GM.</strong> {data.stockBasis === "sold" ? "Until they are, any of that fuel already sold is costed at the last known price." : "Their real cost isn't reflected in Stock Cost or Net Profit below until they are."}
-                  {data.unpricedShortageLitres > 0 && <> This includes <strong>{litres(data.unpricedShortageLitres)}</strong> of shortage, which can't be valued as oil loss until the delivery is priced.</>}
                 </div>
               </div>
             )}
@@ -404,30 +403,6 @@ export default function PnLPage() {
                 hint={data.staffSalaryMonths?.length ? `Approved payroll: ${data.staffSalaryMonths.map(monthLabel).join(", ")}` : "Approved payroll for this period"} />
             )}
 
-            {/* Oil Loss — fuel paid for but never received (ordered minus actual litres on a delivery).
-                Stock Cost above is only the litres that arrived, so the missing litres are a real extra cost
-                and come off Net Profit here. Shown whenever the server reports it; an overage (negative)
-                nets the loss down. */}
-            {data.oilLoss !== undefined && (data.oilLoss !== 0 || data.oilLossLitres !== 0) && (
-              <SummaryRow label="Oil Loss (delivery shortage)" value={`${data.oilLoss >= 0 ? "− " : "+ "}${naira(Math.abs(data.oilLoss))}`} tone={data.oilLoss >= 0 ? "red" : "green"}
-                hint={`PMS ${litres(data.oilLossByProduct?.PMS?.litres || 0)} · AGO ${litres(data.oilLossByProduct?.AGO?.litres || 0)}${data.oilLossByProduct?.LPG?.litres ? ` · LPG ${litresValue(data.oilLossByProduct.LPG.litres)} kg` : ""}${data.oilLossByProduct?.OTHER?.litres ? ` · other ${litres(data.oilLossByProduct.OTHER.litres)}` : ""} short on delivery${data.oilLossByProduct?.PMS?.amount ? ` · PMS loss ${naira(data.oilLossByProduct.PMS.amount)}` : ""}`}
-                expandable open={expanded === "oilLoss"} onToggle={() => setExpanded(v => v === "oilLoss" ? null : "oilLoss")}>
-                {data.dischargeLines?.filter(l => l.shortageLitres).length > 0 ? data.dischargeLines.filter(l => l.shortageLitres).map((l, i) => (
-                  <div key={i} className="flex items-center justify-between gap-2 border-b border-border px-4 py-2.5 text-[12px] last:border-b-0">
-                    <div className="min-w-0">
-                      <div className="truncate font-semibold text-ink-2">{l.supplier || "—"} · {l.product}</div>
-                      <div className="text-[10.5px] text-ink-4">{l.date} · {l.shortageLitres > 0 ? `${litres(l.shortageLitres)} short` : `${litres(Math.abs(l.shortageLitres))} extra`}</div>
-                    </div>
-                    {l.priced ? (
-                      <span className={`mono flex-shrink-0 font-bold ${l.shortageAmount >= 0 ? "text-red" : "text-green"}`}>{l.shortageAmount >= 0 ? "− " : "+ "}{naira(Math.abs(l.shortageAmount))}</span>
-                    ) : (
-                      <span className="flex-shrink-0 rounded-full bg-amber-light px-2 py-0.5 text-[10px] font-bold text-amber">Not priced</span>
-                    )}
-                  </div>
-                )) : <div className="px-4 py-3 text-[12px] text-ink-4">No shortages for this range.</div>}
-              </SummaryRow>
-            )}
-
             {/* Net Profit */}
             <div className={`overflow-hidden rounded-[16px] shadow-sm ${data.netProfit >= 0 ? "bg-green-light" : "bg-red-light"}`}>
               <div className="flex items-center justify-between px-4 py-4">
@@ -443,7 +418,7 @@ export default function PnLPage() {
                   it's correct. */}
               <div className="border-t border-black/5 px-4 py-3 text-[11px] leading-relaxed text-ink-3">
                 {naira(data.revenue)} revenue − {naira(data.stockCost)} {data.stockBasis === "sold" ? "cost of fuel sold" : "stock"} − {naira(data.expenses)} expenses
-                {data.staffSalary > 0 ? ` − ${naira(data.staffSalary)} salary` : ""}{data.oilLoss ? ` ${data.oilLoss >= 0 ? "−" : "+"} ${naira(Math.abs(data.oilLoss))} oil loss` : ""} = <strong>{naira(data.netProfit)}</strong>
+                {data.staffSalary > 0 ? ` − ${naira(data.staffSalary)} salary` : ""} = <strong>{naira(data.netProfit)}</strong>
               </div>
             </div>
             </>}

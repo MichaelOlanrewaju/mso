@@ -58,6 +58,7 @@ const OrdersPage             = lazy(() => import("./pages/OrdersPage"))
 const AuditPage              = lazy(() => import("./pages/AuditPage"))
 const VariancePage           = lazy(() => import("./pages/VariancePage"))
 const PnLPage                = lazy(() => import("./pages/PnLPage"))
+const DailyProfitPage        = lazy(() => import("./pages/DailyProfitPage"))
 const LitresMarginPage       = lazy(() => import("./pages/LitresMarginPage"))
 const StockPLPage            = lazy(() => import("./pages/StockPLPage"))
 const StockBatchesPage       = lazy(() => import("./pages/StockBatchesPage"))
@@ -157,6 +158,7 @@ export default function App() {
           <Route path="/audit/:station" element={<StationGuard><AuditPage /></StationGuard>} />
           <Route path="/variance/:station" element={<StationGuard><VariancePage /></StationGuard>} />
           <Route path="/pnl/:station" element={<StationGuard><PnLPage /></StationGuard>} />
+          <Route path="/daily-profit/:station" element={<StationGuard><DailyProfitPage /></StationGuard>} />
           <Route path="/margins/:station" element={<StationGuard><LitresMarginPage /></StationGuard>} />
           <Route path="/stock-pl/:station" element={<StationGuard><StockPLPage /></StationGuard>} />
           <Route path="/stock-pl/:station/batches" element={<StationGuard><StockBatchesPage /></StationGuard>} />
