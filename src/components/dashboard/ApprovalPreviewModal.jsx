@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from "react"
 import { activeStation } from "../../utils/station"
 import { naira } from "../../utils/format"
-import CashupRundown from "./CashupRundown"
+import CashupRundown, { dayProblems } from "./CashupRundown"
+import ApproveBar from "./ApproveBar"
 
 const SCRIPT_URL = import.meta.env.VITE_SCRIPT_URL
 
@@ -73,15 +74,8 @@ export default function ApprovalPreviewModal({ date, username, onApprove, onReje
           )}
         </div>
 
-        <div className="sticky bottom-0 flex gap-2.5 border-t border-surface bg-white px-5 py-4">
-          <button type="button" onClick={() => onReject(date)}
-            className="flex-1 rounded-[12px] border border-red/25 bg-red-light py-3 text-[13.5px] font-bold text-red">
-            Reject
-          </button>
-          <button type="button" onClick={() => onApprove(date)}
-            className="flex-1 rounded-[12px] bg-green py-3 text-[13.5px] font-bold text-white">
-            Approve
-          </button>
+        <div className="sticky bottom-0 border-t border-surface bg-white px-5 py-4">
+          <ApproveBar loading={status === "loading"} blocked={dayProblems(report).length > 0} onApprove={() => onApprove(date)} onReject={() => onReject(date)} />
         </div>
       </div>
     </div>

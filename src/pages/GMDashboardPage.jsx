@@ -1,6 +1,7 @@
 import React, { useState } from "react"
 import BootStall from "../components/ui/BootStall"
 import CashupApprovalPreview from "../components/dashboard/CashupApprovalPreview"
+import DayErrorsCard from "../components/dashboard/DayErrorsCard"
 import CashupRejectModal from "../components/dashboard/CashupRejectModal"
 import CashAtHandCard from "../components/dashboard/CashAtHandCard"
 import Sidebar from "../components/layout/Sidebar"
@@ -113,8 +114,8 @@ function GMInner() {
      actually made, not something you have to have separately remembered to
      check via "View". (State declared above, before the early return.) */
 
-  const doApproveCashup = date =>
-    decideCashup(date, "approve").then(d => {
+  const doApproveCashup = (date, reason) =>
+    decideCashup(date, "approve", reason).then(d => {
       if (d.ok) { toast.showToast("Approved", `Cash reconciliation for ${date} approved`, "ok"); refresh() }
       else toast.showToast("Could not process", d.error || "Try again", "err")
       setCashupPreviewDate(null)
@@ -223,6 +224,7 @@ function GMInner() {
 
             <NewStationWelcome />
             <StationSetupNotice />
+            <DayErrorsCard username={auth.username} onStatus={pendingCashups} />
 
             <SectionNav items={SECTIONS_GM} />
 
@@ -303,7 +305,7 @@ function GMInner() {
       {cashupPreviewDate && (
         <CashupApprovalPreview
           date={cashupPreviewDate}
-          onApprove={() => doApproveCashup(cashupPreviewDate)}
+          onApprove={reason => doApproveCashup(cashupPreviewDate, reason)}
           onReject={() => handleRejectCashup(cashupPreviewDate)}
           onClose={() => setCashupPreviewDate(null)}
         />

@@ -1,9 +1,9 @@
 import React from "react"
 import { useRecordsData } from "../../hooks/useRecordsData"
-import { naira } from "../../utils/format"
 import { activeStation } from "../../utils/station"
 import { getStation } from "../../config/stations"
-import CashupRundown from "./CashupRundown"
+import CashupRundown, { dayProblems } from "./CashupRundown"
+import ApproveBar from "./ApproveBar"
 
 /**
  * Shown when someone taps "Approve" on a pending cash reconciliation.
@@ -15,27 +15,10 @@ import CashupRundown from "./CashupRundown"
  * decide, rather than trusting that whoever's approving already checked
  * separately.
  */
-export default function CashupApprovalPreview({ date, onApprove, onReject, onClose }) {
+export default function CashupApprovalPreview({ date, canOverride, onApprove, onReject, onClose }) {
   const { status, report } = useRecordsData(null, date)
   const loading = status === "loading"
-
-  const expected = (report?.pms_revenue || 0) + (report?.ago_revenue || 0)
-  /* Same bug found and fixed in Summary/Records: trf_zb doesn't exist under
-     that name (the real field is trf_zb_amelia), and trf_fcmb_truck /
-     trf_fcmb_md were entirely absent — confirmed directly on a real day
-     where a ₦329,800 truck transfer produced a fabricated shortage here
-     too, since this preview never picked up the earlier fix.
-
-     trf_zb_amelia, trf_fcmb_truck, and trf_fcmb_md were then all found to
-     be expenses, not collection channels — confirmed directly, one at a
-     time: each is money the station spent (Amelia, truck diesel, cash
-     handed to the MD), not money customers paid for fuel. Removed from
-     Collected entirely, same reasoning as the backend fix. */
-  const collected = (report?.pos_mp || 0) + (report?.pos_zm || 0) + (report?.cash || 0)
-    + (report?.trf_mp || 0)
-  const variance = collected - expected
-  const varianceLabel = Math.abs(variance) < 1 ? "Balanced" : variance < 0 ? "Shortage" : "Surplus"
-  const varianceColor = Math.abs(variance) < 1 ? "text-green" : variance < 0 ? "text-red" : "text-cyan"
+  const problems = dayProblems(report)
 
   return (
     <div className="fixed inset-0 z-[9999] flex items-end justify-center bg-black/50 sm:items-center" onClick={onClose}>
@@ -63,19 +46,8 @@ export default function CashupApprovalPreview({ date, onApprove, onReject, onClo
           )}
         </div>
 
-        <div className="sticky bottom-0 flex gap-2.5 border-t border-surface bg-white px-5 py-4">
-          <button
-            type="button" onClick={onReject}
-            className="flex h-[46px] flex-1 items-center justify-center rounded-[11px] border border-red/25 bg-red-light text-[13.5px] font-bold text-red"
-          >
-            Reject
-          </button>
-          <button
-            type="button" onClick={onApprove}
-            className="flex h-[46px] flex-1 items-center justify-center gap-1.5 rounded-[11px] bg-green text-[13.5px] font-bold text-white"
-          >
-            <i className="bi bi-check2-all" /> Approve
-          </button>
+        <div className="sticky bottom-0 border-t border-surface bg-white px-5 py-4">
+          <ApproveBar loading={loading || !report} blocked={problems.length > 0} canOverride={canOverride} onApprove={onApprove} onReject={onReject} />
         </div>
       </div>
     </div>

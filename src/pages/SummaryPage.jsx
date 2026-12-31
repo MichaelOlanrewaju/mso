@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from "react"
 import BootStall from "../components/ui/BootStall"
 import { getStation, tanksFor, pumpsFor } from "../config/stations"
-import { useNavigate } from "react-router-dom"
+import { useNavigate, useSearchParams } from "react-router-dom"
+import { dayHealth } from "../utils/dayHealth"
 import SafeAreaDebug from "../components/ui/SafeAreaDebug"
 import { useAuth, dashboardPathFor } from "../hooks/useAuth"
 import { useRecordsData } from "../hooks/useRecordsData"
@@ -112,10 +113,12 @@ function liveDiff(report, tankId) {
 
 export function tankRows(report, marginByTank) {
   return [
-    { id: "TK 1", product: "PMS", opening: report.tk1_opening, closing: report.tk1_closing, diff: liveDiff(report, "tk1"), margin: marginByTank?.TK1 ?? report.tk1_margin },
-    { id: "TK 2", product: "PMS", opening: report.tk2_opening, closing: report.tk2_closing, diff: liveDiff(report, "tk2"), margin: marginByTank?.TK2 ?? report.tk2_margin },
-    { id: "TK 3", product: "PMS", opening: report.tk3_opening, closing: report.tk3_closing, diff: liveDiff(report, "tk3"), margin: marginByTank?.TK3 ?? report.tk3_margin },
-    { id: "TK 4", product: "AGO", opening: report.tk4_opening, closing: report.tk4_closing, diff: liveDiff(report, "tk4"), margin: marginByTank?.TK4 ?? report.tk4_margin },
+    /* The station's own fuel tanks. These four were fixed, so Ikotun's Tank 3 (diesel) was
+       called PMS, and it and M&M showed a tank they don't have. */
+    ...tanksFor(activeStation()).filter(t => t.product !== "LPG").map(t => {
+      const k = t.id.toLowerCase()
+      return { id: t.id.replace("TK", "TK "), product: t.product, opening: report[`${k}_opening`], closing: report[`${k}_closing`], diff: liveDiff(report, k), margin: marginByTank?.[t.id] ?? report[`${k}_margin`] }
+    }),
     ...(report.lpg_tank_opening > 0 || report.lpg_tank_closing > 0
       ? [{ id: "TK 5", product: "LPG", unit: "kg", opening: report.lpg_tank_opening, closing: report.lpg_tank_closing, diff: report.lpg_tank_diff, margin: report.lpg_tank_margin }]
       : []),
@@ -382,6 +385,11 @@ function buildSummaryText(report, date, canSeeMarginAmount) {
       `  TOTAL: ${naira(report.total_cash_summary)}`,
       ``,
     ] : []),
+    ...(() => {
+      const recon = reconciliationFor(report)
+      const h = dayHealth({ report, tanks: tanksFor(station), pumps: pumpsFor(station), variance: recon.hasData ? recon.variance : null, money: naira })
+      return [`Day health: ${h.label}`, ...h.problems.map(p => `  • ${p.title}. ${p.detail}`)]
+    })(),
     ...(report.cashup_status ? [`Cash Reconciliation: ${report.cashup_status}`] : []),
     ...(report.remarks ? [``, `Remarks: ${report.remarks}`] : []),
     `Submitted by: ${report.submitted_by || "—"}`,
@@ -536,7 +544,7 @@ function mixWithWhite(hex, amount) {
   return "#" + [r, g, b].map(v => v.toString(16).padStart(2, "0")).join("")
 }
 
-function DailySummaryPrint({ report, date, canSeeMarginAmount, station, dateLabel, displayGrandTotal, pmsLitres, agoLitres, pmsRevenue, agoRevenue, livePmsMargin, liveAgoMargin, livePmsMarginAmount, liveAgoMarginAmount, tankData, paymentTotal, expenses, bank, variance, varianceLabel, varianceValue, attention }) {
+function DailySummaryPrint({ report, date, canSeeMarginAmount, station, dateLabel, displayGrandTotal, pmsLitres, agoLitres, pmsRevenue, agoRevenue, livePmsMargin, liveAgoMargin, livePmsMarginAmount, liveAgoMarginAmount, tankData, paymentTotal, expenses, bank, variance, varianceLabel, healthLabel, varianceValue, attention }) {
   const row = (label, value, strong = false) => (
     <div className="flex items-center justify-between gap-4 border-b border-slate-200 py-1.5 last:border-0">
       <span className="text-[10px] text-slate-600">{label}</span>
@@ -623,7 +631,7 @@ function DailySummaryPrint({ report, date, canSeeMarginAmount, station, dateLabe
       <div className="mb-3 rounded-[10px] border pd-border p-3">
         <div className="mb-1.5 text-[9px] font-extrabold uppercase tracking-[0.8px] pd-label">Daily Status</div>
         <div className="grid grid-cols-3 gap-3 text-[9px]">
-          <div><div className="text-slate-500">Day health</div><div className="mt-0.5 font-black text-slate-900">{varianceLabel}</div></div>
+          <div><div className="text-slate-500">Day health</div><div className="mt-0.5 font-black text-slate-900">{healthLabel}</div></div>
           <div><div className="text-slate-500">Margin litres</div><div className="mt-0.5 ftk-mono font-black text-slate-900">{litres(livePmsMargin + liveAgoMargin, { maximumFractionDigits: 2 })}</div></div>
           <div><div className="text-slate-500">Margin %</div><div className="mt-0.5 ftk-mono font-black text-slate-900">{displayGrandTotal > 0 ? `${((livePmsMarginAmount + liveAgoMarginAmount) / displayGrandTotal * 100).toFixed(1)}%` : "—"}</div></div>
         </div>
@@ -655,7 +663,10 @@ function SummaryInner() {
   const canSeeMarginAmount = ["ceo", "owner", "gm", "admin"].includes(auth.role)
   const navigate = useNavigate()
   const today = todayISO()
-  const [date, setDate] = useState(today)
+  /* Alerts link straight to a day: /summary/mik?date=2026-12-11 */
+  const [query] = useSearchParams()
+  const asked = query.get("date") || ""
+  const [date, setDate] = useState(/^\d{4}-\d{2}-\d{2}$/.test(asked) && asked <= today ? asked : today)
   const [printing, setPrinting] = useState(false)
   const [showAllPumpData, setShowAllPumpData] = useState(false)
   const [showAllActivity, setShowAllActivity] = useState(false)
@@ -878,16 +889,17 @@ function SummaryInner() {
           const varianceTone = variance === null ? "neutral" : Math.abs(variance) < 1 ? "good" : variance < 0 ? "danger" : "good"
           const varianceLabel = variance === null ? "Pending" : Math.abs(variance) < 1 ? "Balanced" : variance < 0 ? "Shortage" : "Surplus"
           const varianceValue = variance === null ? "—" : naira(Math.abs(variance))
+          const health = dayHealth({ report, tanks: tanksFor(station), pumps: pumpsFor(station), variance, money: naira })
           const tankData = tankRows(report, marginByTank)
           const pumpData = pumpRows(report)
           const maxTankDiff = Math.max(...tankData.map(t => Number(t.diff) || 0), 1)
           const maxPumpLitres = Math.max(...pumpData.map(p => Number(p.diff) || 0), 1)
-          const attention = []
+          const attention = health.problems.map(p => ({ icon: "bi-exclamation-octagon-fill", title: p.title, detail: p.detail, tone: "danger" }))
           if (variance !== null && variance < -1) attention.push({ icon: "bi-exclamation-triangle-fill", title: `Cash shortage ${naira(Math.abs(variance))}`, detail: "Collected value is below live fuel sales. Review reconciliation before closing the day.", tone: "danger" })
           if (report.cashup_status && report.cashup_status !== "APPROVED") attention.push({ icon: "bi-shield-exclamation", title: "Cash reconciliation not approved", detail: `Current status: ${report.cashup_status}. Complete the approval workflow.`, tone: "warning" })
           if (dischargeToday.length) attention.push({ icon: "bi-truck", title: `${dischargeToday.length} delivery${dischargeToday.length > 1 ? "ies" : "y"} received`, detail: "Tank openings were affected by a delivery. Review the receiving trail below.", tone: "good" })
           if (!hasFuelData) attention.push({ icon: "bi-fuel-pump", title: "Fuel sales readings incomplete", detail: "No live pump session data was found for this date.", tone: "warning" })
-          if (!attention.length) attention.push({ icon: "bi-check2-circle", title: "No critical exceptions", detail: "The available daily figures are internally consistent.", tone: "good" })
+          if (!attention.length) attention.push({ icon: "bi-check2-circle", title: "No critical exceptions", detail: "Tank dips, pump readings and cash all agree.", tone: "good" })
 
           const dateLabel = new Date(`${date}T00:00:00`).toLocaleDateString("en-NG", { weekday: "long", day: "numeric", month: "long", year: "numeric" })
           return (
@@ -991,7 +1003,7 @@ function SummaryInner() {
                 </SummarySection>
 
                 <SummarySection title="What needs attention" eyebrow="Manager view">
-                  <div className="space-y-2.5">{attention.slice(0, 4).map((item, i) => <ExceptionRow key={i} {...item} />)}</div>
+                  <div className="space-y-2.5">{attention.slice(0, Math.max(4, health.problems.length + 1)).map((item, i) => <ExceptionRow key={i} {...item} />)}</div>
                 </SummarySection>
               </div>
 
@@ -1091,15 +1103,23 @@ function SummaryInner() {
                 <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <div className="text-[21px] font-black tracking-tight text-slate-900">{varianceLabel}</div>
-                      <SummaryStatus label={varianceLabel} tone={varianceTone} />
+                      <div className="text-[21px] font-black tracking-tight" style={{ color: health.tone === "danger" ? "#DC2626" : health.tone === "good" ? "#15803D" : "#B45309" }}>{health.label}</div>
                     </div>
-                    <div className="mt-1 text-[10.5px] text-slate-400">{variance === null ? "Awaiting reconciliation" : variance < 0 ? "Collected below fuel sales" : variance > 0 ? "Collected above fuel sales" : "Collected matches fuel sales"}</div>
+                    <div className="mt-1 text-[12.5px] leading-relaxed text-slate-600">{health.note}</div>
                   </div>
-                  <div className="min-w-[220px] rounded-[15px] bg-slate-50 p-3.5">
-                    <div className="flex items-center justify-between text-[10px] text-slate-400"><span>Variance</span><span className="ftk-mono font-black text-slate-700">{varianceValue}</span></div>
-                    <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full" style={{ width: variance === null ? "25%" : `${Math.min(100, Math.max(7, Math.abs(variance) / Math.max(1, paymentTotal) * 100))}%`, background: varianceTone === "danger" ? "#DC2626" : "#16A34A" }} /></div>
+                  <div className="min-w-[260px] rounded-[15px] bg-slate-50 px-3.5 py-1.5" data-testid="health-parts">
+                    {health.parts.map(p => (
+                      <div key={p.name} className="flex items-center justify-between gap-3 border-b border-slate-200 py-2 last:border-b-0">
+                        <span className="text-[12.5px] font-bold text-slate-700">{p.name}</span>
+                        <SummaryStatus label={p.label} tone={p.tone} />
+                      </div>
+                    ))}
                   </div>
+                  {health.problems.length > 0 && (
+                    <ul className="space-y-2 rounded-[15px] border border-red-200 bg-red-50 p-3.5 sm:col-span-2" data-testid="health-problems">
+                      {health.problems.map((p, i) => <li key={i} className="text-[12.5px] leading-relaxed text-red-800"><b className="block text-red-700">{p.title}</b>{p.detail}</li>)}
+                    </ul>
+                  )}
                   <div className="flex items-center justify-between rounded-[15px] border border-slate-100 px-3.5 py-3 sm:col-span-2">
                     <span className="text-[10.5px] font-semibold text-slate-400">Cash-up</span>
                     <SummaryStatus label={report.cashup_status === "APPROVED" ? "Approved" : report.cashup_status || "Not submitted"} tone={report.cashup_status === "APPROVED" ? "good" : report.cashup_status === "REJECTED" ? "danger" : "warning"} />
@@ -1131,6 +1151,7 @@ function SummaryInner() {
                 bank={bank}
                 variance={variance}
                 varianceLabel={varianceLabel}
+                healthLabel={health.label}
                 varianceValue={varianceValue}
                 attention={attention}
               />

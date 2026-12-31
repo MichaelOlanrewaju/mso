@@ -1,7 +1,8 @@
 import React from "react"
 import { naira, litresValue } from "../../utils/format"
 import { activeStation } from "../../utils/station"
-import { tanksFor } from "../../config/stations"
+import { tanksFor, pumpsFor } from "../../config/stations"
+import { dayHealth } from "../../utils/dayHealth"
 import { liveFuelData, liveMarginByTank, tankRows, pumpRows, reconciliationFor } from "../../pages/SummaryPage"
 
 /**
@@ -37,6 +38,13 @@ const n = v => Number(v) || 0
 const L = v => litresValue(n(v), { maximumFractionDigits: 2 })
 const neg = v => `−${naira(Math.abs(n(v)))}`
 
+/* Dips and pump readings that must be corrected before this day can be approved. */
+export function dayProblems(report) {
+  if (!report) return []
+  const station = activeStation(), recon = reconciliationFor(report)
+  return dayHealth({ report, tanks: tanksFor(station), pumps: pumpsFor(station), variance: recon.hasData ? recon.variance : null, money: naira }).problems
+}
+
 export default function CashupRundown({ report, date }) {
   if (!report) return null
   const station = activeStation()
@@ -70,8 +78,17 @@ export default function CashupRundown({ report, date }) {
   expenseItems.forEach(e => { const k = `${String(e.description || "").trim().toLowerCase()}|${n(e.amount)}`; dup[k] = (dup[k] || 0) + 1 })
   if (Object.values(dup).some(c => c > 1)) flags.push("Possible duplicate expense (same description and amount twice)")
 
+  const problems = dayProblems(report)
+
   return (
     <div>
+      {problems.length > 0 && (
+        <div className="mb-3.5 rounded-[14px] border-2 border-red bg-red-light p-3.5" data-testid="blocked">
+          <div className="text-[14px] font-extrabold text-red">This day has wrong entries</div>
+          <div className="mt-0.5 text-[12.5px] text-red">Correct these first. The cash alone can't make the day balanced.</div>
+          <ul className="mt-2 space-y-2">{problems.map((p, i) => <li key={i} className="text-[12.5px] leading-relaxed text-ink"><b className="block text-red">{p.title}</b>{p.detail}</li>)}</ul>
+        </div>
+      )}
       {flags.length > 0 && (
         <div className="mb-3.5 rounded-[14px] border border-red/25 bg-red-light p-3.5">
           <div className="mb-1 text-[10px] font-extrabold uppercase tracking-[0.7px] text-red">Check before approving</div>

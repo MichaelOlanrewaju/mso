@@ -6,6 +6,7 @@ import SafeAreaDebug from "../components/ui/SafeAreaDebug"
 import DayHero from "../components/dashboard/DayHero"
 import StationSwitcherCard from "../components/dashboard/StationSwitcherCard"
 import QuickActionsCard from "../components/dashboard/QuickActionsCard"
+import DayErrorsCard from "../components/dashboard/DayErrorsCard"
 import ThankYouNote from "../components/dashboard/ThankYouNote"
 import StationSetupNotice from "../components/executive/StationSetupNotice"
 import { useAuth, dashboardPathFor } from "../hooks/useAuth"
@@ -71,6 +72,7 @@ export default function AdminRoleDashboardPage() {
             <StationSwitcherCard show={auth.station === "both" || auth.canPickStation} />
 
             <StationSetupNotice />
+            <DayErrorsCard username={auth.username} />
 
             <Stagger className="mb-6">
               <DayHero status={status} data={data} />
