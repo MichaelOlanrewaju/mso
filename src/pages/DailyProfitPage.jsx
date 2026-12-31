@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom"
 import BootStall from "../components/ui/BootStall"
 import { PrintHeader } from "../components/ui/PrintElements"
 import { PageHeader } from "../components/ui/system/Ui"
-import { DayCard, Money, signed } from "../components/pnl/DayProfit"
+import { DayCard, Money, PRODUCTS, ProductLines, signed } from "../components/pnl/DayProfit"
 import { getStation } from "../config/stations"
 import { useAuth, dashboardPathFor } from "../hooks/useAuth"
 import { usePageTitle } from "../hooks/usePageTitle"
@@ -36,9 +36,10 @@ function group(all, keyOf) {
   const map = new Map()
   all.forEach(x => {
     const k = keyOf(x.d)
-    const g = map.get(k) || { key: k, days: 0, sales: 0, fuel: 0, margin: 0, lub: 0, expenses: 0, pos: 0, profit: 0, est: false, noCost: 0 }
+    const g = map.get(k) || { key: k, days: 0, sales: 0, fuel: 0, margin: 0, lub: 0, expenses: 0, pos: 0, profit: 0, est: false, noCost: 0, by: {} }
     if (x.r > 0) g.days++
     g.sales += x.r; g.fuel += x.f; g.margin += x.m; g.lub += x.l; g.expenses += x.e; g.pos += x.c; g.profit += x.n; g.noCost += x.z || 0
+    Object.entries(x.p || {}).forEach(([k, v]) => { const o = g.by[k] || (g.by[k] = [0, 0]); o[0] += v[0]; o[1] += v[1] })
     if (x.est) g.est = true
     map.set(k, g)
   })
@@ -90,8 +91,7 @@ const Row = ({ label, value, strong, minus }) => (
 function Build({ g, pay }) {
   return (
     <>
-      <Row label="Profit on fuel and gas" value={g.fuel} />
-      <Row label={g.margin < 0 ? "Margin loss" : "Margin profit"} value={g.margin} />
+      <ProductLines by={g.by} />
       {!!g.lub && <Row label="Lubricants" value={g.lub} />}
       <Row label="Expenses" value={g.expenses} minus />
       <Row label="POS charges" value={g.pos} minus />
@@ -165,7 +165,7 @@ function Projection({ all, salaries, months }) {
 }
 
 function PrintTable({ head, rows, foot }) {
-  const cell = i => ({ padding: "4px 6px", fontSize: 10.5, textAlign: i ? "right" : "left", whiteSpace: "nowrap", borderBottom: "1px solid #D5DBE5" })
+  const cell = i => ({ padding: "4px 3px", fontSize: 8.8, letterSpacing: 0, textTransform: "none", textAlign: i ? "right" : "left", whiteSpace: "nowrap", borderBottom: "1px solid #D5DBE5" })
   return (
     <div className="print-document hidden print:block">
       <table style={{ width: "100%", borderCollapse: "collapse" }}>
@@ -175,7 +175,7 @@ function PrintTable({ head, rows, foot }) {
           {foot && <tr>{foot.map((v, j) => <td key={j} style={{ ...cell(j), borderTop: "2px solid #000", borderBottom: "none", fontWeight: 800, background: "#EEF2F8" }}>{v}</td>)}</tr>}
         </tbody>
       </table>
-      <div style={{ fontSize: 10.5, marginTop: 8 }}>Oldest fuel is sold first. Margin is what the pumps sold more, or less, than left the tanks.</div>
+      <div style={{ fontSize: 10.5, marginTop: 8 }}>All amounts are in naira. Oldest fuel is sold first. Profit is selling less buying. Margin is what the pumps sold more, or less, than left the tanks.</div>
     </div>
   )
 }
@@ -224,12 +224,17 @@ export default function DailyProfitPage() {
   const shown = view === "day" ? days : view === "week" ? weeks : months
   const noCost = view === "day" ? total?.noCost || 0 : shown.reduce((t, g) => t + g.noCost, 0)
   const guessed = view === "day" ? days.some(d => d.est) : shown.some(g => g.est)
-  const n0 = v => signed(v)
+  const n0 = v => signed(v).replace("₦", "")
+  /* Petrol, diesel and gas each keep their own columns on paper too. */
+  const sold = PRODUCTS.filter(([k]) => k !== "OTHER" && months.some(g => g.by[k])).map(([k]) => k), lubs = months.some(g => Math.round(g.lub))
+  const heads = [...sold.flatMap(k => [`${k} profit`, `${k} margin`]), ...(lubs ? ["Lubes"] : []), "Expenses", "POS"]
+  const cells = g => [...sold.flatMap(k => (g.by[k] || [0, 0]).map(n0)), ...(lubs ? [n0(g.lub)] : []), n0(g.expenses), n0(g.pos)]
+  const byDay = d => ({ by: Object.fromEntries(d.products.map(x => [x.product, [x.fuelProfit, x.marginValue]])), lub: d.lubricants, expenses: d.expenses, pos: d.pos })
 
   const paper = !ready || !shown.length ? null
-    : view === "day" ? { head: ["Date", "Sales", "Fuel profit", "Margin", "Lubricants", "Expenses", "POS charges", "Profit"], rows: days.map(d => [longDay(d.date), n0(d.revenue), n0(d.fuel), n0(d.margin), n0(d.lubricants), n0(d.expenses), n0(d.pos), n0(d.profit)]), foot: total && ["Total", n0(total.sales), n0(total.fuel), n0(total.margin), n0(total.lub), n0(total.expenses), n0(total.pos), n0(total.profit)] }
-    : view === "week" ? { head: ["Week", "Days", "Sales", "Fuel profit", "Margin", "Expenses", "POS charges", "Profit"], rows: weeks.map(g => [weekName(g.key), g.days, n0(g.sales), n0(g.fuel), n0(g.margin), n0(g.expenses), n0(g.pos), n0(g.profit)]) }
-    : { head: ["Month", "Days", "Sales", "Fuel profit", "Margin", "Expenses", "POS charges", "Salaries", "Net profit"], rows: months.map(g => [monthName(g.key), g.days, n0(g.sales), n0(g.fuel), n0(g.margin), n0(g.expenses), n0(g.pos), n0(data.salaries[g.key] || 0), n0(g.profit - (data.salaries[g.key] || 0))]) }
+    : view === "day" ? { head: ["Date", "Sales", ...heads, "Total"], rows: days.map(d => [longDay(d.date), n0(d.revenue), ...cells(byDay(d)), n0(d.profit)]), foot: total && ["Total", n0(total.sales), ...cells(total), n0(total.profit)] }
+    : view === "week" ? { head: ["Week", "Sales", ...heads, "Total"], rows: weeks.map(g => [weekName(g.key), n0(g.sales), ...cells(g), n0(g.profit)]) }
+    : { head: ["Month", "Sales", ...heads, "Salaries", "Net"], rows: months.map(g => [at(`${g.key}-15`).toLocaleDateString("en-GB", { month: "short", year: "numeric" }), n0(g.sales), ...cells(g), n0(data.salaries[g.key] || 0), n0(g.profit - (data.salaries[g.key] || 0))]) }
 
   const print = async () => {
     const res = await printReport([".print-header", ".print-document"], `${{ day: "Daily", week: "Weekly", month: "Monthly" }[view]}-Profit-${station.short}${view === "day" ? `-${month}` : ""}.pdf`)

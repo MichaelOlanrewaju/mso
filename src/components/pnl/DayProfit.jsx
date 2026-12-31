@@ -8,6 +8,22 @@ const NAMES = { PMS: "PMS (petrol)", AGO: "AGO (diesel)", LPG: "LPG (gas)", OTHE
 export const qty = (k, v) => `${(Number(v) || 0).toLocaleString("en-NG", { maximumFractionDigits: 2 })} ${k === "LPG" ? "kg" : "L"}`
 export const signed = v => (Math.round(v) < 0 ? `− ${naira(Math.round(-v))}` : naira(Math.round(v || 0)))
 export const Money = ({ v, className = "" }) => <span className={`mono font-extrabold ${Math.round(v) < 0 ? "text-red" : "text-green"} ${className}`}>{signed(v)}</span>
+
+/* Petrol, diesel and gas are never added together: each has its own line, first what the
+   price made (selling less buying), then what the margin made. `by` is { PMS: [price, margin] }. */
+export const PRODUCTS = [["PMS", "Petrol (PMS)"], ["AGO", "Diesel (AGO)"], ["LPG", "Gas (LPG)"], ["OTHER", "Other sales"]]
+export function ProductLines({ by }) {
+  const part = (i, title, note) => {
+    const rows = PRODUCTS.filter(([k]) => by[k] && (k !== "OTHER" || Math.round(by[k][i])))
+    return rows.length > 0 && (
+      <div className="border-b border-border py-2">
+        <div className="text-[12.5px] font-extrabold text-ink">{title} <span className="font-medium text-ink-3">{note}</span></div>
+        {rows.map(([k, name]) => <div key={k} className="flex items-baseline justify-between gap-3 py-1 text-[13px]"><span className="text-ink-2">{name}</span><Money v={by[k][i]} /></div>)}
+      </div>
+    )
+  }
+  return <div data-testid="product-lines">{part(0, "Profit from price", "selling less buying")}{part(1, "Margin", "pumps against tank dips")}</div>
+}
 const price = v => naira(Math.round(v * 100) / 100)
 const short = d => new Date(`${d}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" })
 const longDay = d => new Date(`${d}T12:00:00`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short" })
@@ -102,8 +118,7 @@ export function DayCard({ day, start }) {
           {day.badDips.length > 0 && <div className="mx-4 mt-3 rounded-[10px] bg-red-light px-3 py-2.5 text-[12.5px] leading-relaxed text-red">The {day.badDips.join(" and ")} dips do not agree with the pumps, so the pump litres are used and no margin is counted. Check the dips.</div>}
           {day.products.map(x => <Product key={x.product} x={x} />)}
           <div className="bg-surface px-4 py-2.5">
-            <Line label="Profit on fuel and gas" value={day.fuel} />
-            <Line label={day.margin < 0 ? "Margin loss" : "Margin profit"} value={day.margin} />
+            <ProductLines by={Object.fromEntries(day.products.map(x => [x.product, [x.fuelProfit, x.marginValue]]))} />
             {!!day.lubricants && <Line label="Lubricants" value={day.lubricants} />}
             <Line label="Expenses" value={day.expenses} minus />
             {day.expenseLines.map((e, i) => <div key={i} className="flex justify-between gap-3 pb-1 pl-3 text-[12px] text-ink-3"><span className="min-w-0 break-words">{e.text || "No description"}</span><span className="mono flex-shrink-0">{naira(e.amount)}</span></div>)}
