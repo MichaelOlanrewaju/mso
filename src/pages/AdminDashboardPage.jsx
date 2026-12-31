@@ -33,7 +33,7 @@ const EDITABLE_FIELDS = [
   { group: "Payment Channels", fields: [
     ["POS_MP", "POS (M.P)"], ["POS_ZM", "POS (Z.B)"],
     ["TRF_MP", "Transfer (M.P)"], ["TRF_ZB", "Amelia Fuel (Z.B)"],
-    ["TRF_TRUCK", "Diesel to Truck (FCMB)"], ["TRF_MD", "Cash to MD (Z.B)"],
+    ["TRF_TRUCK", "Diesel to Truck (FCMB)"], ["TRF_MD", "Cash to MD / E.D (Z.B)"],
     ["CASH", "Cash"],
   ]},
   { group: "Expenses & Totals", fields: [

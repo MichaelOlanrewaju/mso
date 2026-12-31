@@ -354,7 +354,7 @@ function buildSummaryText(report, date, canSeeMarginAmount) {
     ...(report.trf_zb_amelia || report.trf_fcmb_truck || report.trf_fcmb_md ? [
       `TRF to Z.B Amelia: ${naira(report.trf_zb_amelia)}`,
       `TRF to FCMB Truck: ${naira(report.trf_fcmb_truck)}`,
-      `TRF to FCMB M.D: ${naira(report.trf_fcmb_md)}`,
+      `Cash to MD / E.D: ${naira(report.trf_fcmb_md)}`,
     ] : []),
     `Cash Collected: ${naira(report.cash)}`,
     `Expenses: ${naira(report.total_expenses)}`,
@@ -621,6 +621,7 @@ function DailySummaryPrint({ report, date, canSeeMarginAmount, station, dateLabe
           {row("POS · Z.M", naira(report.pos_zm))}
           {row("Transfer · M.P", naira(report.trf_mp))}
           {row("Transfer · Z.B Amelia", naira(report.trf_zb_amelia))}
+          {Number(report.trf_fcmb_md) > 0 && row("Cash to MD / E.D", naira(report.trf_fcmb_md))}
         </div>
       </div>
 
@@ -1081,7 +1082,7 @@ function SummaryInner() {
               </>}
 
               <div className="mb-5 grid gap-4 lg:grid-cols-3">
-                <SummarySection title="Cash movement" eyebrow="End-of-day position"><div className="space-y-2.5"><Row label="Collected" value={naira(paymentTotal)} /><Row label="Expenses" value={`−${naira(expenses)}`} tone="amber" />{(report.expense_items || []).map((e, i) => <div key={i} className="flex items-center justify-between gap-3 pl-3 text-[12px] text-slate-500"><span className="min-w-0 truncate">• {e.description || "Expense"}</span><span className="shrink-0 font-semibold tabular-nums">−{naira(Number(e.amount) || 0)}</span></div>)}<Row label="POS charges" value={`−${naira((report.pos_mp_charge || 0) + (report.pos_zm_charge || 0))}`} /><div className="border-t border-slate-100 pt-3"><Row label="Cash to bank" value={naira(bank)} bold tone="green" /></div>
+                <SummarySection title="Cash movement" eyebrow="End-of-day position"><div className="space-y-2.5"><Row label="Collected" value={naira(paymentTotal)} /><Row label="Expenses" value={`−${naira(expenses)}`} tone="amber" />{(report.expense_items || []).map((e, i) => <div key={i} className="flex items-center justify-between gap-3 pl-3 text-[12px] text-slate-500"><span className="min-w-0 truncate">• {e.description || "Expense"}</span><span className="shrink-0 font-semibold tabular-nums">−{naira(Number(e.amount) || 0)}</span></div>)}{[["Amelia", report.trf_zb_amelia], ["Truck diesel", report.trf_fcmb_truck], ["Cash to MD / E.D", report.trf_fcmb_md]].filter(([, v]) => Number(v) > 0).map(([l, v]) => <Row key={l} label={l} value={`−${naira(Number(v))}`} />)}<Row label="POS charges" value={`−${naira((report.pos_mp_charge || 0) + (report.pos_zm_charge || 0))}`} /><div className="border-t border-slate-100 pt-3"><Row label="Cash to bank" value={naira(bank)} bold tone="green" /></div>
                   {excessItems.length > 0 && (
                     <div className="border-t border-slate-100 pt-3">
                       <Row label="Excess" value={`+${naira(excessTotal)}`} tone="green" sub="Extra cash found — counts toward Cash At Hand" />

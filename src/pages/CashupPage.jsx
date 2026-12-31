@@ -156,7 +156,7 @@ function CashupInner() {
     { label: `POS Charges (MP & TRF MP ${percent(mpRateFor(activeStation()))}, ZM ${percent(ZM_RATE)})`, value: `−${naira(totalCharges)}` },
     { label: "Expenses (total)", value: naira(totalExpenses) },
     ...((Number(trfZBAmelia) + Number(trfFCMBTruck) + Number(trfFCMBMD)) > 0
-      ? [{ label: "Payouts (Amelia + Truck + M.D)", value: `−${naira(Number(trfZBAmelia) + Number(trfFCMBTruck) + Number(trfFCMBMD))}` }]
+      ? [{ label: "Payouts (Amelia + Truck + MD / E.D)", value: `−${naira(Number(trfZBAmelia) + Number(trfFCMBTruck) + Number(trfFCMBMD))}` }]
       : []),
     ...(lubricantTotal > 0 ? [{ label: "Lubricant (total)", value: naira(lubricantTotal) }] : []),
     ...(Number(lpgRemitted) > 0 ? [{ label: "LPG Remitted", value: naira(Number(lpgRemitted)) }] : []),
@@ -344,7 +344,7 @@ function CashupInner() {
             <SectionCard title="Payouts from Cash" sub="Money spent out of today's collections — subtracted from what goes to the bank">
               <MoneyRow label="TRF to Z.B Amelia" value={trfZBAmelia} onChange={setTrfZBAmelia} />
               <MoneyRow label="TRF to FCMB Truck" value={trfFCMBTruck} onChange={setTrfFCMBTruck} />
-              <MoneyRow label="TRF to FCMB M.D" value={trfFCMBMD} onChange={setTrfFCMBMD} />
+              <MoneyRow label="Cash to MD / E.D" sub="Zenith transfer too. Do not enter it under Expenses" value={trfFCMBMD} onChange={setTrfFCMBMD} />
               {(Number(trfZBAmelia) + Number(trfFCMBTruck) + Number(trfFCMBMD)) > 0 && (
                 <div className="flex items-center justify-between bg-surface px-4 py-2.5">
                   <span className="text-[11px] font-semibold text-ink-3">Total Payouts</span>
@@ -369,7 +369,7 @@ function CashupInner() {
               <div className="mt-2.5 flex items-start gap-2 rounded-[10px] border border-cyan/25 bg-cyan-light px-3 py-2.5 text-[11.5px] text-cyan-dark">
                 <i className="bi bi-info-circle-fill mt-0.5 flex-shrink-0" />
                 <span>
-                  Enter the full amount collected — <strong>before</strong> Amelia, Truck diesel, or Cash to M.D were paid out of it.
+                  Enter the full amount collected — <strong>before</strong> Amelia, Truck diesel, or Cash to MD / E.D were paid out of it.
                   Those go in the Payouts section above and get subtracted automatically. If you already paid one of them out of this
                   cash before counting it, add that amount back in here. Don't adjust this to make the totals balance — if cash is
                   short, that's meant to show up automatically; report it via <strong>Shortage</strong>, don't correct it here.

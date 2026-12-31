@@ -89,7 +89,7 @@ function NetBreakdown({ bucket }) {
     { label: "Expenses", value: n(bucket.expenses), show: true },
     { label: "TRF FCMB Truck", value: n(bucket.trfTruck), show: n(bucket.trfTruck) !== 0 },
     { label: "Amelia", value: n(bucket.amelia), show: n(bucket.amelia) !== 0 },
-    { label: "Cash to MD", value: n(bucket.cashToMd), show: n(bucket.cashToMd) !== 0 },
+    { label: "Cash to MD / E.D", value: n(bucket.cashToMd), show: n(bucket.cashToMd) !== 0 },
     { label: "Station shortage", value: n(bucket.stationShortage), show: n(bucket.stationShortage) !== 0 },
     { label: "Discharge bought (stock cost)", value: n(bucket.dischargeCost), show: true },
     { label: "Oil loss (delivery shortage)", value: n(bucket.dischargeShortageAmount), show: true, highlight: true,

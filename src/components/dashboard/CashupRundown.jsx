@@ -175,7 +175,7 @@ export default function CashupRundown({ report, date }) {
         {lube > 0 && <Line label="+ Lubricant" value={naira(lube)} />}
         {truck > 0 && <Line label="− Truck transfer" value={neg(truck)} tone="red" />}
         {zb > 0 && <Line label="− ZB / Amelia" value={neg(zb)} tone="red" />}
-        {md > 0 && <Line label="− Cash to MD" value={neg(md)} tone="red" />}
+        {md > 0 && <Line label="− Cash to MD / E.D" value={neg(md)} tone="red" />}
         <div className="mt-1 border-t border-surface pt-1.5">
           <Line label="Cash to bank" value={naira(computedBank)} bold tone={bankMismatch ? "red" : "green"} />
           {(n(report.pos_mp_charge) > 0 || n(report.pos_zm_charge) > 0) && <Line label="POS charges (info)" value={naira(n(report.pos_mp_charge) + n(report.pos_zm_charge))} />}
