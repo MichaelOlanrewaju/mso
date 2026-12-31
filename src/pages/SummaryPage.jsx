@@ -120,7 +120,7 @@ export function tankRows(report, marginByTank) {
       return { id: t.id.replace("TK", "TK "), product: t.product, opening: report[`${k}_opening`], closing: report[`${k}_closing`], diff: liveDiff(report, k), margin: marginByTank?.[t.id] ?? report[`${k}_margin`] }
     }),
     ...(report.lpg_tank_opening > 0 || report.lpg_tank_closing > 0
-      ? [{ id: "TK 5", product: "LPG", unit: "kg", opening: report.lpg_tank_opening, closing: report.lpg_tank_closing, diff: report.lpg_tank_diff, margin: report.lpg_tank_margin }]
+      ? [{ id: "TK 5", product: "LPG", unit: "kg", opening: report.lpg_tank_opening, closing: report.lpg_tank_closing, diff: liveDiff(report, "lpg_tank"), margin: marginByTank?.TK5 ?? report.lpg_tank_margin }]
       : []),
   ]
 }
@@ -266,9 +266,12 @@ export function liveMarginByTank(report, station) {
     // stored diff of exactly 0, because it was calculated before the
     // discharge bumped the opening. Opening/closing themselves are safe to
     // trust — they're the actual physical readings, not derived values.
-    const open = Number(report[`${t.id.toLowerCase()}_opening`]) || 0
-    const close = Number(report[`${t.id.toLowerCase()}_closing`]) || 0
-    const dipDiff = (close > 0 || dipClosed(report)) ? Math.max(0, open - close) : (Number(report[`${t.id.toLowerCase()}_diff`]) || 0)
+    /* The first LPG tank is stored under its old field names. */
+    const f = t.id === "TK5" ? "lpg_tank" : t.id.toLowerCase()
+    const open = Number(report[`${f}_opening`]) || 0
+    const close = Number(report[`${f}_closing`]) || 0
+    if (t.product === "LPG" && !open && !close) { marginByTank[t.id] = 0; return }
+    const dipDiff = (close > 0 || dipClosed(report)) ? Math.max(0, open - close) : (Number(report[`${f}_diff`]) || 0)
     marginByTank[t.id] = Math.round((pumpLitres - dipDiff) * 100) / 100
   })
   return marginByTank
@@ -396,6 +399,9 @@ function buildSummaryText(report, date, canSeeMarginAmount) {
   ]
   return lines.join("\n")
 }
+
+/* A plus or a minus always shows, so nobody has to guess which way it went. */
+const marginText = (v, unit) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(Number(v) || 0).toLocaleString("en-NG", { maximumFractionDigits: 2 })} ${unit}`
 
 /* ── small presentational helpers, in the fintech-light language ── */
 function Section({ title, right, children }) {
@@ -544,7 +550,7 @@ function mixWithWhite(hex, amount) {
   return "#" + [r, g, b].map(v => v.toString(16).padStart(2, "0")).join("")
 }
 
-function DailySummaryPrint({ report, date, canSeeMarginAmount, station, dateLabel, displayGrandTotal, pmsLitres, agoLitres, pmsRevenue, agoRevenue, livePmsMargin, liveAgoMargin, livePmsMarginAmount, liveAgoMarginAmount, tankData, paymentTotal, expenses, bank, variance, varianceLabel, healthLabel, varianceValue, attention }) {
+function DailySummaryPrint({ report, date, canSeeMarginAmount, station, dateLabel, displayGrandTotal, pmsLitres, agoLitres, pmsRevenue, agoRevenue, livePmsMargin, liveAgoMargin, liveLpgMargin, livePmsMarginAmount, liveAgoMarginAmount, tankData, paymentTotal, expenses, bank, variance, varianceLabel, healthLabel, varianceValue, attention }) {
   const row = (label, value, strong = false) => (
     <div className="flex items-center justify-between gap-4 border-b border-slate-200 py-1.5 last:border-0">
       <span className="text-[10px] text-slate-600">{label}</span>
@@ -630,10 +636,9 @@ function DailySummaryPrint({ report, date, canSeeMarginAmount, station, dateLabe
 
       <div className="mb-3 rounded-[10px] border pd-border p-3">
         <div className="mb-1.5 text-[9px] font-extrabold uppercase tracking-[0.8px] pd-label">Daily Status</div>
-        <div className="grid grid-cols-3 gap-3 text-[9px]">
+        <div className="grid grid-cols-4 gap-3 text-[9px]">
           <div><div className="text-slate-500">Day health</div><div className="mt-0.5 font-black text-slate-900">{healthLabel}</div></div>
-          <div><div className="text-slate-500">Margin litres</div><div className="mt-0.5 ftk-mono font-black text-slate-900">{litres(livePmsMargin + liveAgoMargin, { maximumFractionDigits: 2 })}</div></div>
-          <div><div className="text-slate-500">Margin %</div><div className="mt-0.5 ftk-mono font-black text-slate-900">{displayGrandTotal > 0 ? `${((livePmsMarginAmount + liveAgoMarginAmount) / displayGrandTotal * 100).toFixed(1)}%` : "—"}</div></div>
+          {[["PMS margin", livePmsMargin, "L"], ["AGO margin", liveAgoMargin, "L"], ["LPG margin", liveLpgMargin, "kg"]].map(([label, v, unit]) => <div key={label}><div className="text-slate-500">{label}</div><div className="mt-0.5 ftk-mono font-black text-slate-900">{marginText(v, unit)}</div></div>)}
         </div>
       </div>
 
@@ -865,11 +870,13 @@ function SummaryInner() {
           const { hasFuelData, fuelRevenue, pmsLitres, agoLitres, pmsRevenue, agoRevenue } = liveFuelData(report)
           const displayGrandTotal = hasFuelData ? fuelRevenue : (report.grand_total || 0)
           const marginByTank = liveMarginByTank(report, station)
-          let livePmsMargin = 0, liveAgoMargin = 0
+          let livePmsMargin = 0, liveAgoMargin = 0, liveLpgMargin = 0
           tanksFor(station).forEach(t => {
             if (t.product === "PMS") livePmsMargin += marginByTank[t.id] || 0
             else if (t.product === "AGO") liveAgoMargin += marginByTank[t.id] || 0
+            else if (t.product === "LPG") liveLpgMargin += marginByTank[t.id] || 0
           })
+          liveLpgMargin = Math.round(liveLpgMargin * 100) / 100
           livePmsMargin = Math.round(livePmsMargin * 100) / 100
           liveAgoMargin = Math.round(liveAgoMargin * 100) / 100
           const livePmsMarginAmount = Math.round(livePmsMargin * (report.pms_price || 0) * 100) / 100
@@ -938,15 +945,13 @@ function SummaryInner() {
                           <div className="mt-2 ftk-mono break-words text-[20px] font-black tracking-[-0.5px] sm:text-[26px]">{naira(livePmsMarginAmount + liveAgoMarginAmount)}</div>
                           <div className="mt-1 text-[10.5px] text-white/50">Margin value for {date === today ? "today" : summaryDateShortLabel(date)}</div>
                         </div>
-                        <div className="mt-5 grid grid-cols-2 gap-2">
-                          <div className="rounded-[13px] bg-black/10 px-3 py-2.5">
-                            <div className="text-[8.5px] font-bold uppercase tracking-[0.7px] text-white/40">Margin litres</div>
-                            <div className="ftk-mono mt-1 text-[14px] font-black">{litres(livePmsMargin + liveAgoMargin, { maximumFractionDigits: 2 })}</div>
-                          </div>
-                          <div className="rounded-[13px] bg-black/10 px-3 py-2.5">
-                            <div className="text-[8.5px] font-bold uppercase tracking-[0.7px] text-white/40">Margin sales</div>
-                            <div className="ftk-mono mt-1 text-[14px] font-black">{displayGrandTotal > 0 ? `${((livePmsMarginAmount + liveAgoMarginAmount) / displayGrandTotal * 100).toFixed(1)}%` : "—"}</div>
-                          </div>
+                        <div className="mt-4 rounded-[13px] bg-black/10 px-3.5 py-1" data-testid="margins">
+                          {[["PMS margin", livePmsMargin, "L"], ["AGO margin", liveAgoMargin, "L"], ["LPG margin", liveLpgMargin, "kg"]].map(([label, v, unit]) => (
+                            <div key={label} className="flex items-baseline justify-between gap-3 border-b border-white/10 py-2.5 last:border-b-0">
+                              <span className="text-[12.5px] font-bold text-white/80">{label}</span>
+                              <span className="ftk-mono text-[15px] font-black" style={{ color: v < 0 ? "#FFB4B4" : "#fff" }}>{marginText(v, unit)}</span>
+                            </div>
+                          ))}
                         </div>
                       </div>
                     )}
@@ -1143,6 +1148,7 @@ function SummaryInner() {
                 agoRevenue={agoRevenue}
                 livePmsMargin={livePmsMargin}
                 liveAgoMargin={liveAgoMargin}
+                liveLpgMargin={liveLpgMargin}
                 livePmsMarginAmount={livePmsMarginAmount}
                 liveAgoMarginAmount={liveAgoMarginAmount}
                 tankData={tankData}

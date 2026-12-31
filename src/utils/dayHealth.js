@@ -11,8 +11,11 @@ const show = v => (Math.round(num(v) * 100) / 100).toLocaleString("en-NG", { max
 const field = id => (id === "TK5" ? "lpg_tank" : id.toLowerCase())
 const pumpLitres = entry => (entry?.sessions?.length ? entry.sessions.reduce((a, s) => a + num(s.diff), 0) : num(entry?.litres))
 
-/* A gap bigger than this between dips and pumps is a wrong figure, not a normal margin. */
+/* A gap bigger than this between dips and pumps is a wrong figure, not a normal margin.
+   A plus (pumps sold more than left the tank) is a normal margin, so it is allowed more room
+   than a minus. Only a plus too big to be real is an error. */
 const limitFor = (product, sold) => Math.max(product === "LPG" ? 60 : 400, sold * 0.12)
+const plusLimitFor = (product, sold) => (product === "LPG" ? Math.max(100, sold * 0.25) : Math.max(600, sold * 0.15))
 
 export function dipProblems(report, tanks, pumps) {
   const map = report.pumpMetres || {}, list = []
@@ -37,7 +40,7 @@ export function dipProblems(report, tanks, pumps) {
       list.push({ title: `${name}: closing missing`, detail: `Opening ${q(r.open)}, pumps sold ${q(r.sold)}, so about ${q(r.open - r.sold)} should still be there. The closing is 0.` })
     } else if (r.close > r.open) {
       list.push({ title: `${name}: closing is above opening`, detail: `Opening ${q(r.open)}, closing ${q(r.close)}. A delivery may not be added to the opening.` })
-    } else if (Math.abs(gap) > limit) {
+    } else if (gap < -limit || gap > plusLimitFor(r.product, r.sold)) {
       list.push({ title: `${name}: dips and pumps don't agree`, detail: `The tank went down ${q(r.open - r.close)}, but its pumps sold ${q(r.sold)}. Check the opening, the closing and the pump readings.` })
     }
   })
