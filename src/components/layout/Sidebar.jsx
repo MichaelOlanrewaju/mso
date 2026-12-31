@@ -20,6 +20,7 @@ const buildSections = () => [
       { href: `/audit/${activeStation()}`, icon: "bi-shield-check", text: "Data Audit" },
       { href: `/variance/${activeStation()}`, icon: "bi-graph-up-arrow", text: "Stock Variance" },
       { href: `/pnl/${activeStation()}`, icon: "bi-bar-chart-line-fill", text: "P&L Report" },
+      { href: `/margins/${activeStation()}`, icon: "bi-table", text: "Litres and Margin" },
       { href: `/stock-pl/${activeStation()}`, icon: "bi-layers-fill", text: "Tank and Pump Analysis" },
       { href: `/price/${activeStation()}`, icon: "bi-tag", text: "Pump Prices" },
       { href: `/lubricant/${activeStation()}`, icon: "bi-droplet-fill", text: "Oil" },
