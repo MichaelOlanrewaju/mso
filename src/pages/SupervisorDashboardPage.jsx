@@ -223,10 +223,11 @@ export default function SupervisorDashboardPage() {
         </AnimatePresence>
 
         <StaggerItem className="mb-2 text-[10px] font-extrabold uppercase tracking-[1.1px]" style={{ color: "var(--ftk-ink-faint)" }}>Actions</StaggerItem>
-        <StaggerItem className="mb-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        <StaggerItem className="mb-5 grid grid-cols-3 gap-2.5 sm:grid-cols-5">
           {[
             { icon: "bi-water", tint: "var(--ftk-cyan)", label: "Dip Entry", to: `/dip/${auth.station}` },
             { icon: "bi-speedometer2", tint: "var(--ftk-violet)", label: "Pump", to: `/sales/${auth.station}` },
+            { icon: "bi-camera-fill", tint: "#EA580C", label: "EOD Photos", to: `/pump-eod/${auth.station}` },
             { icon: "bi-chat-dots", tint: "var(--ftk-green)", label: "Staff Chat", to: `/chat/${auth.station}` },
             { icon: "bi-truck", tint: "var(--ftk-amber)", label: "Discharge", to: `/discharge/${auth.station}` },
           ].map(qa => (

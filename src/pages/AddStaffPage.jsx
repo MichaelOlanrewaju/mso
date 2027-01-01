@@ -17,7 +17,8 @@ const ROLES = [
 ]
 
 /* Admin looks after the payroll list, not accounts: no logins, no role changes
-   on a login, and no admin, GM or CEO account. Someone who is only on payroll
+   on a login, and no GM or CEO account. An admin's own pay can be set, but an admin
+   login can't be removed. Someone who is only on payroll
    (accountant, cleaner) can be changed whatever their role says. The server checks the same. */
 const FLOOR_ROLES = ["supervisor", "cashier", "attendant"]
 
@@ -87,8 +88,9 @@ export default function AddStaffPage() {
 
   const mayChange = s => {
     const r = String(s.role).toLowerCase()
-    return !auth.isAdmin || FLOOR_ROLES.includes(r) || (s.hasLogin === false && r !== "ceo" && r !== "owner")
+    return !auth.isAdmin || FLOOR_ROLES.includes(r) || r === "admin" || (s.hasLogin === false && r !== "ceo" && r !== "owner")
   }
+  const mayRemove = s => mayChange(s) && !(auth.isAdmin && String(s.role).toLowerCase() === "admin" && s.hasLogin !== false)
   const editing = staff.find(s => s.username === username.trim().toLowerCase())
   const roleFixed = auth.isAdmin && !!editing && editing.hasLogin !== false
   const isExisting = staff.some(s => s.username === username.trim().toLowerCase())
@@ -248,7 +250,8 @@ export default function AddStaffPage() {
           <div className="mb-3 grid grid-cols-2 gap-3">
             <Field label="Role" hint={roleFixed ? "GM can change" : undefined}>
               <select value={role} disabled={roleFixed} onChange={e => setRole(e.target.value)} className={inputCls}>
-                {ROLES.filter(r => !auth.isAdmin || FLOOR_ROLES.includes(r.value) || r.value === editing?.role).map(r => <option key={r.value} value={r.value}>{r.label}</option>)}
+                {ROLES.concat(addMode === "payrollOnly" || editing?.role === "admin" ? [{ value: "admin", label: "Admin" }] : [])
+                  .filter(r => !auth.isAdmin || r.value === "admin" || FLOOR_ROLES.includes(r.value) || r.value === editing?.role).map(r => <option key={r.value} value={r.value}>{r.label}</option>)}
               </select>
             </Field>
             <Field label="Basic Salary (₦)">
@@ -332,7 +335,7 @@ export default function AddStaffPage() {
                       distinct action from tap-to-edit, with a confirmation
                       step since this can't be undone. */}
                   <button type="button" onClick={() => setConfirmDeleteStaff(s)} aria-label={`Remove ${s.name}`}
-                    className={`${mayChange(s) ? "" : "invisible"} flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-[8px] border border-red/20 bg-red-light text-red`}>
+                    className={`${mayRemove(s) ? "" : "invisible"} flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-[8px] border border-red/20 bg-red-light text-red`}>
                     <i className="bi bi-trash3 text-[12px]" />
                   </button>
                 </div>
