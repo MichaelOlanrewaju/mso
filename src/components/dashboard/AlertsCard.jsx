@@ -53,6 +53,7 @@ function typeLabel(type) {
   if (type === "bank_deposit") return "Bank Deposit"
   if (type === "discharge") return "Discharge"
   if (type === "cashup") return "Cash Reconciliation"
+  if (type === "eod_photo") return "Delete EOD photo"
   return "a record"
 }
 

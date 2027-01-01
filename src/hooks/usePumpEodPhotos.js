@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { activeStation } from "../utils/station"
 import { compressImage } from "../utils/compressImage"
+import { getToken } from "../utils/session"
 import { postWithProgress } from "../utils/postWithProgress"
 
 const SCRIPT_URL = import.meta.env.VITE_SCRIPT_URL
@@ -42,7 +43,7 @@ export function usePumpEodPhotos(username) {
         }
         const map = {}
         ;(d.photos || []).forEach(p => {
-          map[`${p.subject}__${p.session}`] = { session: p.session, fileId: p.fileId, submittedBy: p.submittedBy }
+          map[`${p.subject}__${p.session}`] = { session: p.session, fileId: p.fileId, submittedBy: p.submittedBy, removalStatus: p.removalStatus || "" }
         })
         setExistingPhotos(map)
         setStatus("ready")
@@ -78,5 +79,18 @@ export function usePumpEodPhotos(username) {
     [username]
   )
 
-  return { status, existingPhotos, loadPhotos, savePhoto }
+  /* Asks the GM or CEO to delete one uploaded photo. Approving it is the deletion. */
+  const requestDelete = useCallback(async (fileId, reason) => {
+    try {
+      const res = await fetch(SCRIPT_URL, {
+        method: "POST", headers: { "Content-Type": "text/plain" },
+        body: JSON.stringify({ action: "saveEditRequest", station: activeStation(), username, token: getToken(), type: "eod_photo", targetId: fileId, reason }),
+      })
+      return await res.json()
+    } catch {
+      return { ok: false, error: navigator.onLine ? "Could not reach the server. Try again." : "No internet. Try again when you are connected." }
+    }
+  }, [username])
+
+  return { status, existingPhotos, loadPhotos, savePhoto, requestDelete }
 }

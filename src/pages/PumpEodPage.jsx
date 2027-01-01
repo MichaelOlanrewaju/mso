@@ -29,6 +29,34 @@ const SESSION = "EOD"
 
 /* A separate, cashier-facing page for just the per-pump EOD proof photo —
    no meter readings, no sales entry, nothing a cashier doesn't need. */
+/* For a photo of the wrong pump, or one put on the wrong day. */
+function DeleteRequest({ photo, onSend }) {
+  const [open, setOpen] = useState(false)
+  const [busy, setBusy] = useState(false)
+  if (photo.removal === "PENDING") {
+    return <div className="mt-2 flex items-center gap-1.5 text-[12px] font-semibold text-amber"><i className="bi bi-hourglass-split" /> Delete requested, waiting for GM/CEO</div>
+  }
+  const send = async reason => { setBusy(true); await onSend(reason); setBusy(false); setOpen(false) }
+  const btn = "h-11 flex-1 rounded-[9px] border border-border bg-white text-[12.5px] font-bold text-ink-2 disabled:opacity-50"
+  return (
+    <div className="mt-1">
+      {photo.removal === "REJECTED" && !open && <div className="mt-1 text-[12px] font-semibold text-red">The last delete request was declined.</div>}
+      {open ? (
+        <div className="mt-2 rounded-[11px] bg-surface p-3">
+          <div className="mb-2 text-[12.5px] font-bold text-ink">What is wrong with it?</div>
+          <div className="flex gap-2">
+            <button type="button" disabled={busy} onClick={() => send("photo")} className={btn}>Wrong photo</button>
+            <button type="button" disabled={busy} onClick={() => send("date")} className={btn}>Wrong date</button>
+          </div>
+          <button type="button" disabled={busy} onClick={() => setOpen(false)} className="mt-1 h-10 w-full text-[12.5px] font-semibold text-ink-4">{busy ? "Sending…" : "Cancel"}</button>
+        </div>
+      ) : (
+        <button type="button" onClick={() => setOpen(true)} className="flex min-h-[40px] items-center gap-1.5 text-[12px] font-bold text-red"><i className="bi bi-trash3" /> Request delete</button>
+      )}
+    </div>
+  )
+}
+
 function PumpEodInner() {
   const auth = useAuth({ requireAuth: true })
   const toast = useToast()
@@ -45,7 +73,7 @@ function PumpEodInner() {
   const [photos, setPhotos] = useState({})
   const [uploadProgress, setUploadProgress] = useState({})
 
-  const { status, existingPhotos, loadPhotos, savePhoto } = usePumpEodPhotos(auth.username)
+  const { status, existingPhotos, loadPhotos, savePhoto, requestDelete } = usePumpEodPhotos(auth.username)
 
   useEffect(() => {
     loadPhotos(date)
@@ -60,7 +88,7 @@ function PumpEodInner() {
     const seeded = {}
     pumps.forEach(p => {
       const existing = existingPhotos[`${p.id}__${SESSION}`]
-      if (existing) seeded[p.id] = { saved: true, fileId: existing.fileId }
+      if (existing) seeded[p.id] = { saved: true, fileId: existing.fileId, removal: existing.removalStatus }
     })
     setPhotos(seeded)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -77,7 +105,7 @@ function PumpEodInner() {
     }).then(res => {
       setUploadProgress(prev => ({ ...prev, [pumpKey]: 100 }))
       if (res && res.ok) {
-        setPhotos(prev => ({ ...prev, [pumpKey]: { localUrl: dataUrl, saved: true } }))
+        setPhotos(prev => ({ ...prev, [pumpKey]: { localUrl: dataUrl, saved: true, fileId: res.fileId } }))
         toast.showToast("Saved", "Pump EOD photo uploaded", "ok")
       } else {
         setPhotos(prev => {
@@ -88,6 +116,14 @@ function PumpEodInner() {
         toast.showToast("Could not save", (res && res.error) || "Please try again", "err")
       }
     })
+  }
+
+  const askDelete = (pump, fileId) => async reason => {
+    const res = await requestDelete(fileId, reason)
+    if (res.ok) {
+      setPhotos(prev => (prev[pump.id]?.fileId === fileId ? { ...prev, [pump.id]: { ...prev[pump.id], removal: "PENDING" } } : prev))
+      toast.showToast("Request sent", "The GM or CEO will approve the delete", "ok")
+    } else toast.showToast("Not sent", res.error || "Try again", "err")
   }
 
   return (
@@ -140,6 +176,7 @@ function PumpEodInner() {
                       sub="Camera only — take it with the phone camera"
                       progress={uploadProgress[p.id]}
                     />
+                    {photo?.saved && photo.fileId && <DeleteRequest key={photo.fileId} photo={photo} onSend={askDelete(p, photo.fileId)} />}
                   </div>
                 )
               })}
