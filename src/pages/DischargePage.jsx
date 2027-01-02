@@ -11,6 +11,7 @@ import { naira, litres, litresValue } from "../utils/format"
 import { getToken } from "../utils/session"
 import { readJsonReply } from "../utils/readReply"
 import { useSettings } from "../hooks/useSettings"
+import { monthLabel } from "../utils/payMonth"
 import ChangePriceModal from "../components/discharge/ChangePriceModal"
 
 const SCRIPT_URL = import.meta.env.VITE_SCRIPT_URL
@@ -349,6 +350,17 @@ export default function DischargePage() {
     [records, productFilter]
   )
 
+  /* Deliveries that already have a price, one line per supplier per day, newest first. */
+  const lastPriced = useMemo(() => {
+    const by = {}
+    records.forEach(r => {
+      if (!(Number(r[COL.PRICE]) > 0) || !(Number(r[COL.ACTUAL]) > 0) || productForTankId(r[COL.PRODUCT]) !== productFilter) return
+      const supplier = r[COL.SUPPLIER] || "No supplier recorded", key = `${String(r[COL.DATE]).slice(0, 10)}|${supplier}`
+      ;(by[key] = by[key] || { key, supplier, rows: [] }).rows.push(r)
+    })
+    return Object.values(by).sort((a, b) => b.key.localeCompare(a.key))
+  }, [records, productFilter])
+
   /* Every unpriced delivery across ALL products (the "pending" list above is
      only the product currently selected). Drives the banner and the red
      counts on the PMS / AGO / LPG buttons, so nothing unpriced hides behind
@@ -673,7 +685,18 @@ export default function DischargePage() {
     })
     patch(byRow)
     setChangePriceRows(null)
-    setFeedback({ ok: true, text: `Price changed to ${naira(price)} for ${rows.length} tank${rows.length !== 1 ? "s" : ""}. New total ${naira(res.totalCost)}.` })
+    const moved = (res.months || []).map(m => `${monthLabel(m.month)} profit ${m.profit > 0 ? "up" : "down"} ${naira(Math.abs(m.profit))}`).join(", ")
+    /* The profit can move by more than this delivery: litres whose own delivery has no price, or was never
+       recorded, are costed at the nearest price known. Say so, or the figure looks wrong. */
+    const costMove = Math.abs(rows.reduce((t, r) => t + (price - Number(r[COL.PRICE])) * Number(r[COL.ACTUAL]), 0))
+    const wider = Math.abs((res.months || []).reduce((t, m) => t + m.profit, 0)) > costMove + 1
+    setFeedback({ ok: true, text: [
+      `Price changed to ${naira(price)} for ${rows.length} tank${rows.length !== 1 ? "s" : ""}. New total ${naira(res.totalCost)}.`,
+      moved ? `${moved}.` : Array.isArray(res.months) && "Profit has not moved yet, because fuel from this delivery has not been sold.",
+      wider && "This includes litres sold with no buying price of their own, which use the nearest price.",
+      res.months ? "Daily Profit, Monthly P&L and the discharge report now use the new price." : "All reports now use the new price.",
+    ].filter(Boolean).join(" ") })
+    window.scrollTo({ top: 0, behavior: "smooth" })
     refresh(true)
     return ""
   }
@@ -1016,6 +1039,11 @@ export default function DischargePage() {
                 className={`flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-[12px] font-bold transition ${showPriced ? "border-brand bg-brand text-white" : "border-border bg-white text-ink-3"}`}>
                 <i className={`bi ${showPriced ? "bi-eye-fill" : "bi-eye-slash"}`} /> {showPriced ? "Showing priced too" : "Priced hidden"}
               </button>
+              {isGMOrOwner && !showPriced && lastPriced.length > 0 && (
+                <button type="button" onClick={() => setShowPriced(true)} className="flex items-center gap-1.5 rounded-full border border-border bg-white px-3.5 py-2 text-[12px] font-bold text-ink-2">
+                  <i className="bi bi-pencil-square" /> Change a price
+                </button>
+              )}
               <button type="button" onClick={() => setShowDates(v => !v)} aria-expanded={showDates}
                 className={`flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-[12px] font-bold transition ${datePreset !== "all" ? "border-brand-accent bg-brand-accent-light text-brand-accent-dark" : "border-border bg-white text-ink-3"}`}>
                 <i className="bi bi-calendar3" /> {datePreset === "all" ? "Dates" : periodLabel}
@@ -1390,10 +1418,6 @@ export default function DischargePage() {
               <div className="text-[12px] text-white/70">You are pricing deliveries for</div>
               <div className="text-[16px] font-extrabold">{getStation(activeStation()).name}</div>
             </div>
-            <button type="button" onClick={() => { setShowPriced(true); setTab("records") }}
-              className="mb-3 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[12px] border border-border bg-white text-[13px] font-bold text-ink-2">
-              <i className="bi bi-pencil-square" /> Change a price already entered
-            </button>
             {pending.length === 0 && (
               <div className="flex flex-col items-center gap-3 rounded-[16px] bg-white py-14 text-center shadow-sm">
                 <i className="bi bi-check2-all text-4xl text-green" />
@@ -1549,6 +1573,28 @@ export default function DischargePage() {
                 )
               })}
             </Stagger>
+            {lastPriced.length > 0 && (
+              <section className="mt-5" aria-label="Prices already entered" data-testid="priced-list">
+                <h2 className="m-0 text-[14px] font-extrabold text-ink">Prices already entered, {productFilter}</h2>
+                <p className="mb-2.5 mt-0.5 text-[12.5px] text-ink-3">Wrong price? Change it here. Profit and reports follow by themselves.</p>
+                <div className="overflow-hidden rounded-[14px] border border-border bg-white">
+                  {lastPriced.slice(0, 8).map(g => (
+                    <div key={g.key} className="flex items-center gap-3 border-b border-surface px-4 py-3 last:border-b-0">
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-[13px] font-bold text-ink">{g.supplier}</div>
+                        <div className="text-[12px] text-ink-3">{formatDateLabel(g.rows[0][COL.DATE])}, {qty(g.rows.reduce((t, r) => t + Number(r[COL.ACTUAL]), 0))}</div>
+                      </div>
+                      <div className="mono text-right text-[13px] font-extrabold text-ink">{[...new Set(g.rows.map(r => naira(r[COL.PRICE])))].join(" / ")}</div>
+                      <button type="button" onClick={() => setChangePriceRows(g.rows)} aria-label={`Change price for ${g.supplier}, ${formatDateLabel(g.rows[0][COL.DATE])}`}
+                        className="min-h-[44px] flex-shrink-0 rounded-[10px] border border-border bg-surface px-3.5 text-[12.5px] font-bold text-ink-2">Change</button>
+                    </div>
+                  ))}
+                </div>
+                {lastPriced.length > 8 && (
+                  <button type="button" onClick={() => { setShowPriced(true); setTab("records") }} className="mt-2 min-h-[44px] w-full text-[12.5px] font-bold text-brand-accent-dark">Show all {lastPriced.length}</button>
+                )}
+              </section>
+            )}
           </>
         )}
       </div>
