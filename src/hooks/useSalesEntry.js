@@ -142,6 +142,8 @@ export function useSalesEntry(username, name, selectedDate) {
   const [existingPhotos, setExistingPhotos] = useState({}) // { [pumpId__session]: { session, fileId, submittedBy } }
   const [pumpLocks, setPumpLocks] = useState({}) // { [pumpKey]: boolean }
   const [requestingEdit, setRequestingEdit] = useState(false)
+  /* Yesterday's closing per pump. A meter never resets, so it is today's opening. */
+  const [carried, setCarried] = useState({}) // { [pumpKey]: { value, fromDate } }
   const isMounted = useRef(true)
 
   useEffect(() => {
@@ -186,6 +188,7 @@ export function useSalesEntry(username, name, selectedDate) {
       setHasClosing(false)
       setExistingPhotos({})
       setPumpLocks({})
+      setCarried({})
 
       const url = new URL(SCRIPT_URL)
       url.searchParams.set("action", "getDailyReport")
@@ -205,16 +208,31 @@ export function useSalesEntry(username, name, selectedDate) {
         })
         .catch(() => {})
 
-      fetch(url.toString(), { method: "GET", redirect: "follow" })
+      const carryUrl = new URL(SCRIPT_URL)
+      carryUrl.searchParams.set("action", "getPumpOpeningCarry")
+      carryUrl.searchParams.set("station", activeStation())
+      carryUrl.searchParams.set("date", date)
+      const carryLoad = fetch(carryUrl.toString(), { method: "GET", redirect: "follow" })
         .then(res => res.json())
-        .then(d => {
+        .then(d => (d.ok && d.carry) || {})
+        .catch(() => ({}))   // the opening can still be typed, and the server fills it in by itself
+
+      Promise.all([fetch(url.toString(), { method: "GET", redirect: "follow" }).then(res => res.json()), carryLoad])
+        .then(([d, carry]) => {
           if (!isMounted.current) return
+          setCarried(carry)
+          const next = emptyReadings()
+          const fillCarried = () => pumpsFor(activeStation()).forEach(p => {
+            const key = stateKey(p)
+            if (!(Number(next[key].open) > 0) && carry[key]) next[key] = { ...next[key], open: carry[key].value }
+          })
           if (!d.ok || !d.report || !d.report.pumpMetres) {
+            fillCarried()
+            setReadings(next)
             setStatus("ready")
             return
           }
           const pm = d.report.pumpMetres
-          const next = emptyReadings()
           const nextSession = {}
           let anyOpen = false
           let anyClose = false
@@ -237,6 +255,7 @@ export function useSalesEntry(username, name, selectedDate) {
             }
           })
 
+          fillCarried()
           setReadings(next)
           setCurrentSession(nextSession)
           setHasOpening(anyOpen)
@@ -335,7 +354,7 @@ export function useSalesEntry(username, name, selectedDate) {
   // "Save and Continue" step (so progress survives leaving mid-way
   // through the wizard) and inside the final submit's batch loop.
   const saveOnePump = useCallback(
-    (p, date, prices, notes) => {
+    (p, date, prices, notes, mode) => {
       const key = stateKey(p)
       const label = pumpId(p)
       const r = readings[key] || { open: "", close: "" }
@@ -347,6 +366,11 @@ export function useSalesEntry(username, name, selectedDate) {
       const diff = cl >= op ? cl - op : 0
 
       if (!openEntered && !closeEntered) return Promise.resolve({ ok: true, skipped: true })
+      /* On the Closing step with no closing typed there is nothing to save yet. */
+      if (mode === "close" && !closeEntered) return Promise.resolve({ ok: true, skipped: true })
+      /* Say which reading this is. The server used to guess from the closing, so correcting an
+         OPENING on a pump already closed was refused as a closing edit. */
+      const isClosing = mode ? mode === "close" : cl > 0
 
       /* The actual root of the fix — this is the function that really sends
          the save. A closing reading with opening genuinely blank used to
@@ -374,7 +398,7 @@ export function useSalesEntry(username, name, selectedDate) {
            longer a second network round-trip that can fail on its
            own — this is the only save needed now. */
         action: "savePumpMetre", station: activeStation(), username, date,
-        pump: key, product: p.product, tank: p.tank,
+        pump: key, product: p.product, tank: p.tank, isClosing,
         openingMetre: op, closingMetre: cl, diff, price,
         amount: Math.round(diff * price), sessionNum: currentSession[stateKey(p)] || 1,
         payMethod: "Mixed", attendant: attendantName || name || username, attendantId: attendantId || "", notes: notes || "",
@@ -383,7 +407,11 @@ export function useSalesEntry(username, name, selectedDate) {
         .then(res => {
           const metreOk = !!(res && res.ok)
           if (!metreOk) return { ok: false, pumpLabel: label, error: res?.error, locked: res?.locked }
-          return { ok: metreOk, pumpLabel: label }
+          /* Show what was really saved. */
+          if (isMounted.current && Number(res.openingUsed) > 0) {
+            setReadings(prev => ({ ...prev, [key]: { ...prev[key], open: res.openingUsed } }))
+          }
+          return { ok: true, pumpLabel: label, corrected: !!res.corrected, nextDay: res.nextDay || "", litres: res.litres }
         })
     },
     [readings, username, name, attendantId, attendantName]
@@ -547,9 +575,9 @@ export function useSalesEntry(username, name, selectedDate) {
   )
 
   const saveStep = useCallback(
-    (p, date, prices, notes) => {
+    (p, date, prices, notes, mode) => {
       setSavingStep(true)
-      return saveOnePump(p, date, prices, notes).then(res => {
+      return saveOnePump(p, date, prices, notes, mode).then(res => {
         setSavingStep(false)
         return res
       })
@@ -577,7 +605,7 @@ export function useSalesEntry(username, name, selectedDate) {
 
   return {
     status, readings, hasOpening, hasClosing, existingPhotos,
-    updateReading, clearAll, grandTotals, submit, savePhoto, saving,
+    carried, refreshLocks, updateReading, clearAll, grandTotals, submit, savePhoto, saving,
     saveStep, savingStep, pumpLocks, requestEditPump, requestingEdit,
     attendantId, setAttendantId, attendantName, setAttendantName,
     refresh: () => loadForDate(selectedDate),

@@ -10,7 +10,7 @@ function sanitiseNumeric(raw) {
   return parts.length > 2 ? `${parts[0]}.${parts.slice(1).join("")}` : cleaned
 }
 
-export function PumpStepPanel({ pump, readings, mode, onChange, price }) {
+export function PumpStepPanel({ pump, readings, mode, onChange, price, carried }) {
   const isAgo = pump.product === "AGO"
   const isLpg = pump.product === "LPG"
   const unit = pump.unit || "L"
@@ -66,7 +66,21 @@ export function PumpStepPanel({ pump, readings, mode, onChange, price }) {
         )
       )}
 
-      <input
+      {carried && (
+        <div>
+          <div className="flex items-center justify-between rounded-[16px] border border-border bg-surface px-4 py-4">
+            <span className="text-[12.5px] font-semibold text-ink-3">
+              Closing of {new Date(`${carried.fromDate}T12:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}
+            </span>
+            <span className="mono text-[22px] font-extrabold text-ink">{litresValue(Number(carried.value))}{unit}</span>
+          </div>
+          <div className="mt-2 text-[12.5px] leading-relaxed text-ink-3">
+            Filled in for you. Check it against the meter and continue. If the meter shows something else, save this, then tap Request Edit.
+          </div>
+        </div>
+      )}
+
+      {!carried && <input
         id="mainInp"
         /* type="text" with inputMode="decimal": still shows the numeric
            keypad on mobile, but avoids the Android/Chrome behaviour where a
@@ -81,7 +95,7 @@ export function PumpStepPanel({ pump, readings, mode, onChange, price }) {
         className={`w-full rounded-[16px] border-2 bg-surface px-4 py-4 text-right font-mono text-[28px] font-extrabold text-ink outline-none transition-all focus:bg-white focus:ring-[4px] ${
           errClose || missingOpen ? "border-red focus:ring-red/10" : "border-border focus:border-cyan focus:ring-cyan/10"
         }`}
-      />
+      />}
 
       {missingOpen && closeEntered && (
         <div className="mt-2 flex items-center gap-1.5 text-[12px] font-semibold text-red">

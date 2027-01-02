@@ -1,5 +1,5 @@
 import { toLocalISO } from "../utils/dateRange"
-import React, { useEffect, useState } from "react"
+import React, { useEffect, useRef, useState } from "react"
 import BootStall from "../components/ui/BootStall"
 import { litres, litresValue } from "../utils/format"
 import { useNavigate, useSearchParams } from "react-router-dom"
@@ -61,6 +61,7 @@ function SalesInner() {
     updateReading, submit, savePhoto, saving: submitting, refresh,
     saveStep, savingStep, pumpLocks, requestEditPump, requestingEdit,
     attendantId, setAttendantId, attendantName, setAttendantName,
+    carried, refreshLocks,
   } = useSalesEntry(auth.username, auth.name, date)
   const { prices, refresh: refreshPrices } = usePrices()
   const { settings } = useSettings()
@@ -109,8 +110,11 @@ function SalesInner() {
   const [reopenNewPrice, setReopenNewPrice] = useState("")
   const [confirmOpen, setConfirmOpen] = useState(false)
 
+  /* Opening or Closing is chosen for the person once per day, not again after every save. */
+  const modeSetFor = useRef("")
   useEffect(() => {
-    if (status === "ready") {
+    if (status === "ready" && modeSetFor.current !== date) {
+      modeSetFor.current = date
       if (hasOpening || hasClosing) setMode("close")
       else setMode("open")
       if (hasOpening || hasClosing) {
@@ -154,6 +158,29 @@ function SalesInner() {
   const pumpLockState = pumpLocks[step.pump.id]
   const isLocked = mode === "open" ? !!pumpLockState?.openLocked : !!pumpLockState?.closeLocked
 
+  const isApproved = mode === "open" ? !!pumpLockState?.openApproved : !!pumpLockState?.closeApproved
+  const isPending = (mode === "open" ? !!pumpLockState?.openPending : !!pumpLockState?.closePending) || !!editRequested[`${step.pump.id}_${mode}`]
+  const carriedHere = mode === "open" && !(pumpLockState && (pumpLockState.openLocked || pumpLockState.openApproved)) ? carried[step.pump.id] : null
+
+  /* One approved reading, saved on its own. Going on through every other pump to the end used to be
+     the only way, and the last step then reported pumps that were already saved as failed. */
+  const handleSaveCorrection = async () => {
+    const r = readings[step.pump.id] || {}
+    if (!(Number(mode === "open" ? r.open : r.close) > 0)) {
+      toast.showToast("Enter the reading", `Type the correct ${mode === "open" ? "opening" : "closing"} first`, "err")
+      return
+    }
+    const result = await saveStep(step.pump, date, prices, notes, mode)
+    if (!result.ok) {
+      toast.showToast("Not saved", result.error || "Please try again", "err")
+      return
+    }
+    setEditRequested(prev => ({ ...prev, [`${step.pump.id}_${mode}`]: false }))
+    if (result.corrected) toast.showToast("Correction saved", result.nextDay || `Pump ${step.pump.pumpId || step.pump.id} and the day's sales are updated`, "ok")
+    else toast.showToast("No change", "That is the reading already on file", "warn")
+    refresh()
+  }
+
   const handleRequestEdit = async () => {
     const result = await requestEditPump(date, step.pump.pumpId || step.pump.id, step.pump.id, mode)
     if (!result.ok) {
@@ -161,6 +188,12 @@ function SalesInner() {
       return
     }
     setEditRequested(prev => ({ ...prev, [`${step.pump.id}_${mode}`]: true }))
+    if (result.approved) {
+      setEditRequested(prev => ({ ...prev, [`${step.pump.id}_${mode}`]: false }))
+      refreshLocks(date)
+      toast.showToast("Already approved", "You can correct it now", "ok")
+      return
+    }
     toast.showToast("Edit requested", "Waiting for GM or Owner to approve", "ok")
   }
 
@@ -248,7 +281,7 @@ function SalesInner() {
     // submit. Skip entirely if this pump is locked — nothing to save,
     // and attempting it would just be rejected by the backend anyway.
     if (!isLocked) {
-      const result = await saveStep(step.pump, date, prices, notes)
+      const result = await saveStep(step.pump, date, prices, notes, mode)
       if (!result.ok && !result.skipped) {
         if (result.locked) {
           // The lock check caught this — our own pumpLocks state just
@@ -276,7 +309,7 @@ function SalesInner() {
     // Nothing entered for this pump and it's not locked — no point
     // reviewing a blank step, just move on.
     const r = readings[step.pump.id] || {}
-    const hasReading = Number(r.open) > 0 || Number(r.close) > 0
+    const hasReading = Number(mode === "open" ? r.open : r.close) > 0
     if (!hasReading || isLocked) {
       doGoNext()
       return
@@ -412,7 +445,7 @@ function SalesInner() {
                       This {mode === "open" ? "opening" : "closing"} reading has already been saved for {date}. To change it, request an edit — GM or Owner needs to approve before you can resubmit.
                     </div>
                   </div>
-                  {editRequested[`${step.pump.id}_${mode}`] ? (
+                  {isPending ? (
                     <div className="flex items-center gap-2 rounded-full border border-cyan/25 bg-cyan-light px-4 py-2 text-[12.5px] font-bold text-cyan-dark">
                       <span className="h-2 w-2 animate-pulse rounded-full bg-cyan-dark" />
                       Waiting for approval
@@ -468,13 +501,31 @@ function SalesInner() {
                   )}
                 </div>
               ) : (
+                <>
+                {isApproved && (
+                  <div className="mb-4 rounded-[12px] bg-green-light px-4 py-3 text-[13px] font-semibold text-green">
+                    Edit approved. Type the correct {mode === "open" ? "opening" : "closing"} reading, then tap Save correction.
+                  </div>
+                )}
                 <PumpStepPanel
+                  carried={carriedHere}
                   pump={step.pump}
                   readings={readings}
                   mode={mode}
                   onChange={updateReading}
                   price={step.pump.product === "AGO" ? prices.ago : step.pump.product === "LPG" ? (prices.lpg || 0) : prices.pms}
                 />
+                {isApproved && (
+                  <button
+                    type="button"
+                    onClick={handleSaveCorrection}
+                    disabled={savingStep}
+                    className="mt-4 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[12px] bg-green px-5 py-3 text-[14px] font-bold text-white disabled:opacity-60"
+                  >
+                    {savingStep ? "Saving…" : "Save correction"}
+                  </button>
+                )}
+                </>
               )}
 
               {status !== "loading" && !isLocked && (
